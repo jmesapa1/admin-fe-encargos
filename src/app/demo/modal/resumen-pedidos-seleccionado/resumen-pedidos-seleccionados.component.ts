@@ -8,8 +8,7 @@ import { ComprasService } from 'src/app/services/compras/compras.service';
 import { Observable, of } from 'rxjs';
 import { ObligacionService } from 'src/app/services/obligacion/obligacion.service';
 import { PedidosService } from 'src/app/services/pedidos/pedidos.service';
-import { jsPDF } from "jspdf";
-import html2canvas from 'html2canvas';
+
 
 @Component({
   selector: 'app-resumen-pedidos-seleccionados.',
@@ -101,21 +100,9 @@ export class ResumenPedidosSeleccionadosComponent {
       element.classList.add('generando-pdf');
 
       // 4️⃣ Capturar el div
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        backgroundColor: '#ffffff'
-      });
+      
 
-      // 5️⃣ Crear PDF
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save('resumen_pedidos.pdf');
-pdf.autoPrint();
+     
     } catch (err) {
       console.error('Error generando PDF', err);
 
