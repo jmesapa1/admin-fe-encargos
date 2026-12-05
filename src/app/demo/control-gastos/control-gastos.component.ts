@@ -2,7 +2,6 @@
 // angular import
 import { DecimalPipe, formatDate } from '@angular/common';
 import { Component, AfterViewInit, QueryList, ViewChildren, OnInit, TemplateRef, inject } from '@angular/core';
-import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { NgbAccordionModule, NgbCalendar, NgbDate, NgbDropdownConfig, NgbDropdownModule, NgbHighlight, NgbPaginationModule } from '@ng-bootstrap/ng-bootstrap';
 import { Observable, of } from 'rxjs';
 import { NgbdSortableHeader, SortEvent } from 'src/app/directives/sort-table.directive';
@@ -53,7 +52,7 @@ totalGastosJulian: number = 0;
 fechainicio=''
 fechafin=''
 
-  constructor(public pedidoService: PedidosService, private comprasService: ComprasService, private pagosService: PagoService,private pedidoStorageService: PedidoStorageService, public db: AngularFireDatabase, public tableService: FilterableTable) {
+  constructor(public pedidoService: PedidosService, private comprasService: ComprasService, private pagosService: PagoService,private pedidoStorageService: PedidoStorageService, public tableService: FilterableTable) {
     let date = new Date();
     let fechainicio: any = new Date(date.getFullYear(), date.getMonth(), 1);
     this.fechainicio = formatDate(fechainicio, 'yyyy-MM-dd', 'en-US');

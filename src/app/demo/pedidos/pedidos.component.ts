@@ -2,7 +2,6 @@
 // angular import
 import { DecimalPipe } from '@angular/common';
 import { Component, AfterViewInit, QueryList, ViewChildren, OnInit, TemplateRef, inject } from '@angular/core';
-import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { NgbAccordionModule, NgbDropdownConfig, NgbDropdownModule, NgbHighlight, NgbPaginationModule } from '@ng-bootstrap/ng-bootstrap';
 import { Observable, of } from 'rxjs';
 import { NgbdSortableHeader, SortEvent } from 'src/app/directives/sort-table.directive';
@@ -157,7 +156,7 @@ export default class PedidosComponent {
   estadoFiltrado : undefined | string
 
 
-  constructor(public pedidoService: PedidosService, private comprasService: ComprasService, private pedidoStorageService: PedidoStorageService, public db: AngularFireDatabase, public tableService: FilterableTable) {
+  constructor(public pedidoService: PedidosService, private comprasService: ComprasService, private pedidoStorageService: PedidoStorageService, public tableService: FilterableTable) {
     pedidoService.obtenerPedidos()
     pedidoService.obtenerCompras()
 

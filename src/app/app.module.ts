@@ -1,3 +1,4 @@
+import { provideLedsFirebase } from './core/firebase/firebase.providers';
 // Angular Import
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
@@ -23,17 +24,8 @@ import { NavCollapseComponent } from './theme/layout/admin/navigation/nav-conten
 import { NavGroupComponent } from './theme/layout/admin/navigation/nav-content/nav-group/nav-group.component';
 import { NavItemComponent } from './theme/layout/admin/navigation/nav-content/nav-item/nav-item.component';
 import { SharedModule } from './theme/shared/shared.module';
-import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptors, withInterceptorsFromDi } from '@angular/common/http';
-import { environment } from 'src/environments/environment';
-import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
-
-
-
-import { AngularFireModule } from "@angular/fire/compat";
-import { AngularFireDatabaseModule, USE_EMULATOR } from '@angular/fire/compat/database';
+import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { NgbDropdownConfig } from '@ng-bootstrap/ng-bootstrap';
-import { connectFirestoreEmulator, getFirestore, provideFirestore } from '@angular/fire/firestore';
-import { NgxLoadingModule } from 'ngx-loading';
 import { NgxUiLoaderConfig, NgxUiLoaderModule, PB_DIRECTION, POSITION, SPINNER } from 'ngx-ui-loader';
 import { LoadingInterceptor } from './interceptors/loader-intercpetor.interceptor';
 import { CommonModule, DecimalPipe } from '@angular/common';
@@ -67,27 +59,27 @@ const ngxUiLoaderConfig: NgxUiLoaderConfig = {
     NavCollapseComponent,
     NavGroupComponent,
   ],
-  imports: [BrowserModule, AppRoutingModule, SharedModule, FormsModule, ReactiveFormsModule, BrowserAnimationsModule,AngularFireModule,AngularFireDatabaseModule, AngularFireModule.initializeApp(environment.firebaseConfig),
-    AngularFireDatabaseModule,  DecimalPipe,   NgxUiLoaderModule.forRoot(ngxUiLoaderConfig),CommonModule
-    ,
+  imports: [
+    BrowserModule,
+    AppRoutingModule,
+    SharedModule,
+    FormsModule,
+    ReactiveFormsModule,
+    BrowserAnimationsModule,
+    DecimalPipe,
+    NgxUiLoaderModule.forRoot(ngxUiLoaderConfig),
+    CommonModule
   ],
-  providers: [provideHttpClient(),
-    provideFirestore(() => {
-      const firestore = getFirestore();
-      if (environment.useEmulators) {
-        connectFirestoreEmulator(firestore, '127.0.0.1', 8080);
-      }
-      return firestore;
-    }),
-    provideFirebaseApp(() => initializeApp(environment.firebaseConfig)),
-    { provide: USE_EMULATOR, useValue: environment.useEmulators ? ['127.0.0.1', 9000] : undefined },
+  providers: [
+    ...provideLedsFirebase(),
     NgbDropdownConfig,
-    provideHttpClient(
-      withInterceptorsFromDi(),
-    ),
-    {provide: HTTP_INTERCEPTORS, useClass: LoadingInterceptor, multi: true},
+    provideHttpClient(withInterceptorsFromDi()),
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: LoadingInterceptor,
+      multi: true
+    },
     DecimalPipe
-
   ],
   bootstrap: [AppComponent]
 })

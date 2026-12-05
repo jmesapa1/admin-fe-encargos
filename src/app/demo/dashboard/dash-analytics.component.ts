@@ -5,7 +5,6 @@ import { Component, ViewChild, DestroyRef, inject } from '@angular/core';
 import { SharedModule } from 'src/app/theme/shared/shared.module';
 import { ApexTheme, NgApexchartsModule } from 'ng-apexcharts';
 import { ProductSaleComponent } from './tabla-pedidos/tabla-pedidos.component';
-import { AngularFireDatabase } from '@angular/fire/compat/database';
 
 import {
   ChartComponent,
@@ -139,7 +138,7 @@ export default class DashAnalyticsComponent {
   }
 
   // constructor
-  constructor(public pagoStorageService: PagoStorageService, public pedidoStorageService: PedidoStorageService, public pedidoService: PedidosService, public pagoService: PagoService, public db: AngularFireDatabase, public clienteService: ClientesService, private graficaService: GraficaService,
+  constructor(public pagoStorageService: PagoStorageService, public pedidoStorageService: PedidoStorageService, public pedidoService: PedidosService, public pagoService: PagoService, public clienteService: ClientesService, private graficaService: GraficaService,
     private comprasService:ComprasService, private bancosService:BancoService
   ) {
     //connectFirestoreEmulator(getFirestore(), '127.0.0.1', 8080);

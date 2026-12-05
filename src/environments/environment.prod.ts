@@ -1,20 +1,26 @@
 import packageInfo from '../../package.json';
+import type { EnvironmentConfig } from './environment.model';
 
-export const environment = {
+export const environment: EnvironmentConfig = {
   appVersion: packageInfo.version,
+
   production: true,
   useEmulators: false,
-  //apiUrl: 'http://127.0.0.1:5001/los-encargos-de-salomon-79854/us-central1/app/',
-  apiUrl:'https://us-central1-los-encargos-de-salomon-79854.cloudfunctions.net/app/',
-  firebaseConfig : {
-    apiKey: "AIzaSyA1cZXgTjXmdnHHYiudgtIxOOFL6His36c",
-    authDomain: "los-encargos-de-salomon-79854.firebaseapp.com",
-    databaseURL: "https://los-encargos-de-salomon-79854-default-rtdb.firebaseio.com",
-    //databaseURL: "http://127.0.0.1:9000/?ns=los-encargos-de-salomon-79854-default-rtdb",
-    projectId: "los-encargos-de-salomon-79854",
-    storageBucket: "los-encargos-de-salomon-79854.appspot.com",
-    messagingSenderId: "1096412436909",
-    appId: "1:1096412436909:web:9b5a6a7153a7f1e2f3e924",
-    measurementId: "G-X1L3Y3HF5N"
-  }
+
+  // Servicios antiguos deshabilitados temporalmente.
+  apiUrl: 'https://legacy-api-disabled.invalid/',
+
+  // Nuevo backend administrativo LEDS.
+  apiBaseUrl: 'https://us-central1-admin-los-encargos-de-salomon.cloudfunctions.net/api/api',
+
+  firebaseConfig: {
+    apiKey: "AIzaSyBriYNFumbKTQ7NBd3Wn5QhgUoubwL8ON8",
+    authDomain: "admin-los-encargos-de-salomon.firebaseapp.com",
+    projectId: "admin-los-encargos-de-salomon",
+    storageBucket: "admin-los-encargos-de-salomon.firebasestorage.app",
+    messagingSenderId: "236994263122",
+    appId: "1:236994263122:web:322acddd0168a6a7fc878b"
+  },
+
+  emulators: null
 };

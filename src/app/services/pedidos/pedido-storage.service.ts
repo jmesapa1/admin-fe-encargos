@@ -1,9 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { AngularFireDatabase } from '@angular/fire/compat/database';
-import { query } from 'express';
-import { Firestore, getDocs, collection } from 'firebase/firestore';
 import { Observable, Subject } from 'rxjs';
 import { environment } from 'src/environments/environment';
 
@@ -14,7 +11,7 @@ export class PedidoStorageService {
 
   private pedidos$ = new Subject<any[]>();
 
-  constructor(public db: AngularFireDatabase, private http: HttpClient) {
+  constructor(private http: HttpClient) {
   }
 
   obtenerPedidos(): Observable<any> {

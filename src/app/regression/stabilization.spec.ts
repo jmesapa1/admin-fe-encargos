@@ -18,24 +18,48 @@ describe('Phase 1 — synthetic regression fixtures', () => {
   });
 
   function dashboard() {
-    const banks = new Subject<any>();
-    const obligations = new Subject<any[]>();
-    const orders = new Subject<any[]>();
-    const details: Subject<any>[] = [];
-    const paymentStorage = {
-      obtenerDetallesPago: () => { const detail = new Subject<any>(); details.push(detail); return detail; },
-      obtenerPagos: () => of({ data: [] })
-    };
-    const component = TestBed.runInInjectionContext(() => new DashAnalyticsComponent(
-      paymentStorage as any, { obtenerPedidos: () => of({ data: [] }) } as any,
-      { obtenerPedidos: () => undefined, GetPedidos: () => orders } as any,
-      { obtenerPagos: () => undefined } as any, {} as any, {} as any, {} as any,
-      { obtenerCompras: () => undefined, obtenerComprasData: () => of({ data: [] }),
-        GetObligacionesMensuales: () => obligations } as any,
+  const banks = new Subject<any>();
+  const obligations = new Subject<any[]>();
+  const orders = new Subject<any[]>();
+  const details: Subject<any>[] = [];
+
+  const paymentStorage = {
+    obtenerDetallesPago: () => {
+      const detail = new Subject<any>();
+      details.push(detail);
+      return detail;
+    },
+    obtenerPagos: () => of({ data: [] })
+  };
+
+  const component = TestBed.runInInjectionContext(
+    () => new DashAnalyticsComponent(
+      paymentStorage as any,
+      { obtenerPedidos: () => of({ data: [] }) } as any,
+      {
+        obtenerPedidos: () => undefined,
+        GetPedidos: () => orders
+      } as any,
+      { obtenerPagos: () => undefined } as any,
+      {} as any,
+      {} as any,
+      {
+        obtenerCompras: () => undefined,
+        obtenerComprasData: () => of({ data: [] }),
+        GetObligacionesMensuales: () => obligations
+      } as any,
       { obtenerBancos: () => banks } as any
-    ));
-    return { component, banks, obligations, orders, details };
-  }
+    )
+  );
+
+  return {
+    component,
+    banks,
+    obligations,
+    orders,
+    details
+  };
+}
 
   for (const order of ['detail-first', 'detail-last']) {
     it(`calculates the same existing balance formula with ${order}`, () => {
@@ -74,17 +98,43 @@ describe('Phase 1 — synthetic regression fixtures', () => {
   });
 
   function orderComponent() {
-    const service = jasmine.createSpyObj('orders', ['obtenerPedidos', 'obtenerCompras', 'cambiarEstadoCompra']);
-    service.cambiarEstadoCompra.and.returnValue(of({ success: true }));
-    const component = TestBed.runInInjectionContext(() => new PedidosComponent(
-      service, {} as any, {} as any, {} as any, {} as any
-    ));
-    component.pedidosOriginal = [
-      { id: 'synthetic-a', novedades: [] },
-      { id: 'synthetic-b', novedades: [{ novedad: 'Synthetic notice' }] }
-    ];
-    return { component, service };
-  }
+  const service = jasmine.createSpyObj(
+    'orders',
+    [
+      'obtenerPedidos',
+      'obtenerCompras',
+      'cambiarEstadoCompra'
+    ]
+  );
+
+  service.cambiarEstadoCompra.and.returnValue(
+    of({ success: true })
+  );
+
+  const component = TestBed.runInInjectionContext(
+    () => new PedidosComponent(
+      service,
+      {} as any,
+      {} as any,
+      {} as any
+    )
+  );
+
+  component.pedidosOriginal = [
+    {
+      id: 'synthetic-a',
+      novedades: []
+    },
+    {
+      id: 'synthetic-b',
+      novedades: [
+        { novedad: 'Synthetic notice' }
+      ]
+    }
+  ];
+
+  return { component, service };
+}
 
   it('does not update a filtered order when confirmation is declined', () => {
     const h = orderComponent();
