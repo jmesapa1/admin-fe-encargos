@@ -1,346 +1,366 @@
 <!-- [ default-button ] start -->
+
+<!-- Pedidos pendientes de relacionar -->
 <div class="col-sm-12 col-md-12 col-6" *ngIf="pedidosPendientes.length>0">
   <app-card cardTitle="Pedidos pendientes de relacionar" class="table-xs" [options]="false">
-    <table class="table table-main table-hover m-b-0" style=" width: 100%;
-  table-layout: fixed;">
+    <table class="table table-main table-hover m-b-0" style="width: 100%; table-layout: fixed;">
       <thead>
         <tr>
-
           @for (sale of pedidosLbl; track sale) {
           <th>
-            <span>
-              {{ sale.title }}
-
-            </span>
+            <span>{{ sale.title }}</span>
           </th>
           }
         </tr>
       </thead>
-      <tbody>
 
+      <tbody>
         @for (pedido of pedidosPendientes; track pedido) {
         <tr>
           <td>{{ pedido.pedido.id }}</td>
           <td>{{ pedido.pedido.date }}</td>
           <td style="max-width: 100px !important">
             {{ pedido.pedido.items[0].name }}
-
           </td>
-          <td>${{ pedido.pedido.total | number}}</td>
+          <td>${{ pedido.pedido.total | number }}</td>
           <td>{{ pedido.cliente.name }}</td>
           <td>
             <div class="form-group">
-              <select (change)="asignarCompra($event.target,pedido.id)" class="form-control"
+              <select
+                (change)="asignarCompra($event.target,pedido.id)"
+                class="form-control"
                 id="exampleFormControlSelect1">
                 <option selected>ID</option>
-                <option *ngFor="let compra of compraPendientes" value={{compra.id}}>{{compra.compra.id}}</option>
+                <option
+                  *ngFor="let compra of compraPendientes"
+                  value={{compra.id}}>
+                  {{ compra.compra.id }}
+                </option>
               </select>
             </div>
           </td>
         </tr>
-
-        <!--  <td>
-                        <div class="mt-1">
-                  <ngb-progressbar type="{{ progress.color }}" height="4px" [value]="progress.percentage"></ngb-progressbar>
-                </div>
-            </td>-->
         }
-
-
       </tbody>
-
     </table>
+
     <div *ngIf="pedidosPendientes.length<=0">
       <h4 class="text-center">No hay elementos que mostrar</h4>
     </div>
   </app-card>
 </div>
 
+<!-- Compras pendientes de relacionar -->
+<div
+  class="col-sm-12 col-md-12 col-6"
+  *ngIf="compraPendientes.length>0 || compraEntregaInmediata.length>0">
 
-
-<!-- [ default-button ] end -->
-<!-- [ light-button ] start -->
-<div class="col-sm-12 col-md-12 col-6" *ngIf="compraPendientes.length>0 || compraEntregaInmediata.length>0">
   <app-card cardTitle="Compras pendientes de relacionar" [options]="false">
-    <table class="table table-main table-hover m-b-0" *ngIf="compraPendientes.length>0">
+
+    <table
+      class="table table-main table-hover m-b-0"
+      *ngIf="compraPendientes.length>0">
+
       <thead>
         <tr>
           @for (sale of comprasLbl; track sale) {
           <th>
-            <span>
-              {{ sale.title }}
-
-            </span>
+            <span>{{ sale.title }}</span>
           </th>
           }
         </tr>
       </thead>
-      <tbody>
 
+      <tbody>
         @for (compra of compraPendientes; track compra) {
         @if(!compra.cancelado){
         <tr>
           <td><b>{{ compra.id }}</b></td>
           <td>{{ compra.compra.date }}</td>
           <td>{{ compra.compra.purchases.items[0].name }} <br></td>
-          <td>{{ compra.compra.provider.name}}</td>
-          <td>${{ compra.compra.total | number}}</td>
-          <td> <input class="form-check-input" [ngModel]="compra.entregaInmediata" type="checkbox" id="gridCheck"
-              (click)="asignarComoEntregainmediata(compra, $event)" style="width: 25px; height: 25px;margin: auto;" />
-              <button type="button" class="btn btn-danger ml-2" style="margin-left: 5px;"
-                    (click)="cancelarCompra(compra)">Cancelar
-                    compra</button>
+          <td>{{ compra.compra.provider.name }}</td>
+          <td>${{ compra.compra.total | number }}</td>
+
+          <td>
+            <input
+              class="form-check-input"
+              [ngModel]="compra.entregaInmediata"
+              type="checkbox"
+              id="gridCheck"
+              (click)="asignarComoEntregainmediata(compra, $event)"
+              style="width: 25px; height: 25px; margin: auto;" />
+
+            <button
+              type="button"
+              class="btn btn-danger ml-2"
+              style="margin-left: 5px;"
+              (click)="cancelarCompra(compra)">
+              Cancelar compra
+            </button>
           </td>
         </tr>
         }
-
         }
-
-
       </tbody>
-
     </table>
 
+    <!-- Entregas inmediatas -->
     <div ngbAccordion>
-      <div ngbAccordionItem [collapsed]="compraEntregaInmediata.length>=3">
+      <div
+        ngbAccordionItem
+        [collapsed]="compraEntregaInmediata.length>=3">
+
         <h2 ngbAccordionHeader>
           <button ngbAccordionButton>Entrega inmediata</button>
         </h2>
+
         <div ngbAccordionCollapse>
           <div ngbAccordionBody>
             <ng-template>
+
               <table class="table table-main table-hover m-b-0">
                 <thead>
                   <tr>
-                    <th>
-                      <span>
-                        Id compra
-                      </span>
-                    </th>
-                    <th>
-                      <span>
-                        Fecha compra
-                      </span>
-                    </th>
-                    <th>
-                      <span>
-                        Producto
-                      </span>
-                    </th>
-                    <th>
-                      <span>
-                        Valor compra
-                      </span>
-                    </th>
-                    <th>
-                      <span>
-                        Comprado
-                      </span>
-                    </th>
-                    <th>
-                      <span>
-                        Vender
-                      </span>
-                    </th>
-
+                    <th><span>Id compra</span></th>
+                    <th><span>Fecha compra</span></th>
+                    <th><span>Producto</span></th>
+                    <th><span>Valor compra</span></th>
+                    <th><span>Comprado</span></th>
+                    <th><span>Vender</span></th>
                   </tr>
                 </thead>
-                <tbody>
 
+                <tbody>
                   @for (compra of compraEntregaInmediata; track compra) {
                   <tr>
                     <td><b>{{ compra.id }}</b></td>
                     <td>{{ compra.compra.date }}</td>
                     <td>{{ compra.compra.purchases.items[0].name }}</td>
-                    <td>${{ compra.compra.total | number}}</td>
+                    <td>${{ compra.compra.total | number }}</td>
+
                     <td>
                       @if(compra.compra.balance===0){
-                      <i class="fa fa-check text-c-success" aria-hidden="true"></i>
+                      <i
+                        class="fa fa-check text-c-success"
+                        aria-hidden="true">
+                      </i>
                       }@else{
-                      <i class="fa fa-times text-c-danger" aria-hidden="true"></i>
+                      <i
+                        class="fa fa-times text-c-danger"
+                        aria-hidden="true">
+                      </i>
                       }
                     </td>
-                    <td>
-                      <button type="button" class="btn btn-success   mt-1"
-                        (click)="habilitarVentaEntregaInmediata(compra)">Habilitar Venta</button>
-                    </td>
 
+                    <td>
+                      <button
+                        type="button"
+                        class="btn btn-success mt-1"
+                        (click)="habilitarVentaEntregaInmediata(compra)">
+                        Habilitar Venta
+                      </button>
+                    </td>
                   </tr>
                   }
                 </tbody>
-
               </table>
+
             </ng-template>
           </div>
         </div>
       </div>
     </div>
+
   </app-card>
 </div>
 
-
+<!-- Monitor de pedidos y compras -->
 <div class="col-sm-12">
   <app-card cardTitle="Monitor de pedidos y compras" [options]="false">
 
-
+    <!-- Indicadores -->
     <div>
       <div class="row">
 
         <div class="col-md-4 col-xl-3">
-
           <app-card [hidHeader]="true" cardClass="order-card bg-c-gold">
-            <h6 class="text-white text-center"><b>Total pedidos</b></h6>
-            <h4 class="m-b-0 text-center text-white">{{ cantidadDePedidos | number}}</h4>
+            <h6 class="text-white text-center">
+              <b>Total pedidos</b>
+            </h6>
+            <h4 class="m-b-0 text-center text-white">
+              {{ cantidadDePedidos | number }}
+            </h4>
           </app-card>
         </div>
-        <div class="col-md-4 col-xl-3">
 
+        <div class="col-md-4 col-xl-3">
           <app-card [hidHeader]="true" cardClass="order-card bg-c-green">
-            <h6 class="text-white text-center"><b>Saldo</b></h6>
-            <h4 class="m-b-0 text-center text-white"><b>${{ pedidosSaldo | number}}</b></h4>
+            <h6 class="text-white text-center">
+              <b>Saldo</b>
+            </h6>
+            <h4 class="m-b-0 text-center text-white">
+              <b>${{ pedidosSaldo | number }}</b>
+            </h4>
           </app-card>
         </div>
-        <div class="col-md-4 col-xl-3">
 
+        <div class="col-md-4 col-xl-3">
           <app-card [hidHeader]="true" cardClass="order-card bg-c-red">
-            <h6 class="text-white text-center"><b>Compras pendientes </b></h6>
-            <h4 class="m-b-0 text-center text-white">${{ compraPendientesSaldo | number}}</h4>
+            <h6 class="text-white text-center">
+              <b>Compras pendientes</b>
+            </h6>
+            <h4 class="m-b-0 text-center text-white">
+              ${{ compraPendientesSaldo | number }}
+            </h4>
           </app-card>
         </div>
+
         <div class="col-md-4 col-xl-3">
           <app-card [hidHeader]="true" cardClass="order-card bg-c-yellow-siste">
-            <h6 class="text-white text-center"><b>Saldo p. entregados</b></h6>
-            <h4 class="m-b-0 text-center text-white">${{ saldoPedidosEntregados | number}}</h4>
+            <h6 class="text-white text-center">
+              <b>Saldo p. entregados</b>
+            </h6>
+            <h4 class="m-b-0 text-center text-white">
+              ${{ saldoPedidosEntregados | number }}
+            </h4>
           </app-card>
         </div>
+
       </div>
     </div>
 
+    <!-- Buscador -->
     <div class="mb-3 row">
-      <label for="table-complete-search" class="col-xs-3 col-sm-auto col-form-label">Nombre de cliente o
-        referencia:</label>
+
+      <label
+        for="table-complete-search"
+        class="col-xs-3 col-sm-auto col-form-label">
+        Nombre de cliente o referencia:
+      </label>
+
       <div class="col-xs-3 col-sm-auto">
-        <input id="table-complete-search" type="text" (ngModelChange)="onSearchChange($event)" class="form-control"
-          name="searchTerm" [(ngModel)]="searchTerm" />
+        <input
+          id="table-complete-search"
+          type="text"
+          (ngModelChange)="onSearchChange($event)"
+          class="form-control"
+          name="searchTerm"
+          [(ngModel)]="searchTerm" />
       </div>
+
       @if (tableService.loading$ | async) {
       <span class="col col-form-label">Loading...</span>
       }
+
     </div>
+
+    <!-- Filtros y consolidación -->
     <div class="mt-0 d-flex flex-wrap gap-2">
-      <button (click)="filtrar('Falta comprar')" *ngIf="!accioNotificarLlegada" type="button"
+
+      <button
+        (click)="filtrar('Falta comprar')"
+        type="button"
         class="btn btn-icon btn-outline-danger d-inline-flex">
-        <i class="feather icon-alert-triangle"></i> Falta comprar
+        <i class="feather icon-alert-triangle"></i>
+        Falta comprar
       </button>
 
-      <button *ngIf="!accioNotificarLlegada" type="button" (click)="filtrar('Entregado cliente')"
+      <button
+        type="button"
+        (click)="filtrar('Entregado cliente')"
         class="btn btn-icon btn-outline-success d-inline-flex">
-        <i class="feather icon-alert-triangle"></i> Entregado
+        <i class="feather icon-alert-triangle"></i>
+        Entregado
       </button>
 
-      <button *ngIf="!accioNotificarLlegada" type="button" (click)="filtrar('En camino a MED')"
+      <button
+        type="button"
+        (click)="filtrar('En camino a MED')"
         class="btn btn-icon btn-outline-info d-inline-flex">
-        <i class="feather icon-alert-triangle"></i> En camino a MED
+        <i class="feather icon-alert-triangle"></i>
+        En camino a MED
       </button>
 
-      <button *ngIf="!accioNotificarLlegada" type="button" (click)="filtrar('En camino USA')"
+      <button
+        type="button"
+        (click)="filtrar('En camino USA')"
         class="btn btn-icon btn-outline-info d-inline-flex">
-        <i class="feather icon-alert-triangle"></i> En camino USA
+        <i class="feather icon-alert-triangle"></i>
+        En camino USA
       </button>
 
-      <button *ngIf="!accioNotificarLlegada" type="button" (click)="filtrar('Espera de despacho')"
+      <button
+        type="button"
+        (click)="filtrar('Espera de despacho')"
         class="btn btn-icon btn-outline-warning d-inline-flex">
-        <i class="feather icon-alert-triangle"></i> Espera de despacho
+        <i class="feather icon-alert-triangle"></i>
+        Espera de despacho
       </button>
 
-      <!-- ESTE SE VA AL FINAL -->
-      <button *ngIf="!accioNotificarLlegada" type="button" (click)="consolidarCarga()"
+      <button
+        type="button"
+        (click)="consolidarCarga()"
         class="btn btn-icon btn-primary d-inline-flex ms-auto">
-        <i class="feather icon-box"></i> Consolidar carga
+        <i class="feather icon-box"></i>
+        Consolidar carga
       </button>
-      <button type="button" (click)="notificarLLegada()" class="btn btn-icon btn-primary d-inline-flex ms-auto">
-        <i class="feather icon-box"></i>@if(accioNotificarLlegada){Cancelar}@else{ Notificar llegada mavisa}
-      </button>
-      <button type="button" *ngIf="accioNotificarLlegada" (click)="confirmarLLegada()"
-        class="btn btn-icon btn-primary d-inline-flex ms-auto">
-        <i class="feather icon-box"></i>confirmar llegada masiva
-      </button>
+
     </div>
 
+    <!-- Tabla principal -->
     <div class="table-container">
       <div class="table-responsive">
+
         <table class="table table-main table-striped table-hover m-b-0 mt-0">
+
           <thead>
             <tr>
-              <th scope="col" sortable=id (sort)="onSort($event)">
-                <span>
-                  Id
-
-                </span>
-              <th scope="col" sortable=clienteNombre (sort)="onSort($event)">
-                <span>
-                  Cliente
-
-                </span>
-              </th>
-              <th scope="col" sortable=producto (sort)="onSort($event)">
-                <span>
-                  Producto
-
-                </span>
-              </th>
-              <th scope="col" sortable=fecha (sort)="onSort($event)">
-                <span>
-                  Fecha pedido
-
-                </span>
-              </th>
-              <th scope="col" sortable=valor (sort)="onSort($event)">
-                <span>
-                  Valor venta
-
-                </span>
+              <th scope="col" sortable="id" (sort)="onSort($event)">
+                <span>Id</span>
               </th>
 
-              <th scope="col" sortable=saldoCompra (sort)="onSort($event)">
-                <span>
-                  Saldo venta
-
-                </span>
+              <th scope="col" sortable="clienteNombre" (sort)="onSort($event)">
+                <span>Cliente</span>
               </th>
 
-              <th scope="col" sortable=saldoCompra (sort)="onSort($event)">
-                <span>
-                  Valor compra
-
-                </span>
-              </th>
-              <th scope="col" sortable=saldoCompra (sort)="onSort($event)">
-                <span>
-                  Pagos
-
-                </span>
-              </th>
-              <th scope="col" sortable=saldoCompra (sort)="onSort($event)">
-                <span>
-                  Consolidado
-
-                </span>
+              <th scope="col" sortable="producto" (sort)="onSort($event)">
+                <span>Producto</span>
               </th>
 
-              <th scope="col" sortable=estadoCompra (sort)="onSort($event)">
-                <span>
-                  Estado compra
-
-                </span>
+              <th scope="col" sortable="fecha" (sort)="onSort($event)">
+                <span>Fecha pedido</span>
               </th>
-              <th scope="col" sortable=estadoCompra (sort)="onSort($event)">
-                <span>
-                  Acciones
-                </span>
+
+              <th scope="col" sortable="valor" (sort)="onSort($event)">
+                <span>Valor venta</span>
+              </th>
+
+              <th scope="col" sortable="saldoCompra" (sort)="onSort($event)">
+                <span>Saldo venta</span>
+              </th>
+
+              <th scope="col" sortable="saldoCompra" (sort)="onSort($event)">
+                <span>Valor compra</span>
+              </th>
+
+              <th scope="col" sortable="saldoCompra" (sort)="onSort($event)">
+                <span>Pagos</span>
+              </th>
+
+              <th scope="col" sortable="saldoCompra" (sort)="onSort($event)">
+                <span>Consolidado</span>
+              </th>
+
+              <th scope="col" sortable="estadoCompra" (sort)="onSort($event)">
+                <span>Estado compra</span>
+              </th>
+
+              <th scope="col" sortable="estadoCompra" (sort)="onSort($event)">
+                <span>Acciones</span>
               </th>
             </tr>
           </thead>
+
           <tbody>
 
             @for (pedido of pedidos$ | async; track pedido.id) {
@@ -348,214 +368,462 @@
 
             <tr [ngClass]="pedido.color">
 
-              <td  (click)="verDetallePedido(pedido)" style="font-size: 10px !important;">{{ pedido.id}}</td>
+              <!-- ID -->
+              <td
+                (click)="verDetallePedido(pedido)"
+                style="font-size: 10px !important;">
+                {{ pedido.id }}
+              </td>
 
-              <td [ngClass]="pedido.colorText" (click)="verDetallePedido(pedido)" style="font-size: 14px !important;">{{
-                pedido.pedido?.client?.name}}<img src="assets/images/instagram.webp"
-                  *ngIf="pedido.origenCliente==='Instagram'" style="width: 30px;"><img src="assets/images/whatsapp.png"
-                  *ngIf="pedido.origenCliente==='Whatsapp'" style="width:25px;"><br>
-                <b style="font-size: 12px;color:black">Pedidos por entregar : {{ pedido.totalPedidosPorEntregar}}</b>
+              <!-- Cliente -->
+              <td
+                [ngClass]="pedido.colorText"
+                (click)="verDetallePedido(pedido)"
+                style="font-size: 14px !important;">
+
+                {{ pedido.pedido?.client?.name }}
+
+                <img
+                  src="assets/images/instagram.webp"
+                  *ngIf="pedido.origenCliente==='Instagram'"
+                  style="width: 30px;">
+
+                <img
+                  src="assets/images/whatsapp.png"
+                  *ngIf="pedido.origenCliente==='Whatsapp'"
+                  style="width: 25px;">
+
+                <br>
+
+                <b style="font-size: 12px; color: black;">
+                  Pedidos por entregar : {{ pedido.totalPedidosPorEntregar }}
+                </b>
 
               </td>
-              <td [ngClass]="pedido.colorText" style="text-align: center;" (click)="verDetallePedido(pedido)">
-                <a>
-                  @if(pedido?.compraData){
-                  @if(pedido?.compraData?.compra?.provider?.id === '145'){
-                  <img src="assets/images/usa-flag.png" style="max-width:20px">
-                  <img src="assets/images/amazon.png" style="max-width: 30px">
 
-                  }@else if(pedido?.compraData?.compra?.provider?.name === 'GUESS' ||
-                  pedido.compraData.compra.provider.name === 'SHOP PREMIUM OUTLET'){
-                  <img src="assets/images/guess.png" style="max-width: 30px">
+              <!-- Producto y proveedor -->
+              <td
+                [ngClass]="pedido.colorText"
+                style="text-align: center;"
+                (click)="verDetallePedido(pedido)">
+
+                <a>
+
+                  @if(pedido?.compraData){
+
+                  @if(pedido?.compraData?.compra?.provider?.id === '145'){
+
+                  <img
+                    src="assets/images/usa-flag.png"
+                    style="max-width: 20px">
+
+                  <img
+                    src="assets/images/amazon.png"
+                    style="max-width: 30px">
+
+                  }@else if(
+                    pedido?.compraData?.compra?.provider?.name === 'GUESS' ||
+                    pedido.compraData.compra.provider.name === 'SHOP PREMIUM OUTLET'
+                  ){
+
+                  <img
+                    src="assets/images/guess.png"
+                    style="max-width: 30px">
 
                   }@else if(pedido?.compraData?.compra?.provider?.name === 'MICHAEL KORS'){
-                  <img src="assets/images/michael-kors.png" style="max-width: 40px">
+
+                  <img
+                    src="assets/images/michael-kors.png"
+                    style="max-width: 40px">
 
                   }@else if(pedido?.compraData?.compra?.provider?.name === 'NIKE'){
-                  <img src="assets/images/nike.png" style="max-width: 30px; max-height: 50px;">
+
+                  <img
+                    src="assets/images/nike.png"
+                    style="max-width: 30px; max-height: 50px;">
 
                   }@else if(pedido?.compraData?.compra?.provider?.name === 'NORDSTROM RACK'){
-                  <img src="assets/images/nordstrom-rack.png" style="max-width: 30px; max-height: 50px;">
+
+                  <img
+                    src="assets/images/nordstrom-rack.png"
+                    style="max-width: 30px; max-height: 50px;">
 
                   }@else if(pedido?.compraData?.compra?.provider?.name === 'ADIDAS'){
-                  <img src="assets/images/adidas.png" style="max-width: 30px; max-height: 50px;">
+
+                  <img
+                    src="assets/images/adidas.png"
+                    style="max-width: 30px; max-height: 50px;">
 
                   }@else if(pedido?.compraData?.compra?.provider?.name === 'PUMA'){
-                  <img src="assets/images/puma.png" style="max-width: 50px; max-height: 50px;">
+
+                  <img
+                    src="assets/images/puma.png"
+                    style="max-width: 50px; max-height: 50px;">
 
                   }@else if(pedido?.compraData?.compra?.provider?.name === 'MACYS'){
-                  <img src="assets/images/macys.png" style="max-width: 50px;">
+
+                  <img
+                    src="assets/images/macys.png"
+                    style="max-width: 50px;">
 
                   }@else if(pedido?.compraData?.compra?.provider?.name === 'FINISHLINE'){
-                  <img src="assets/images/finishline.png" style="max-width: 35px;">
+
+                  <img
+                    src="assets/images/finishline.png"
+                    style="max-width: 35px;">
 
                   }@else if(pedido?.compraData?.compra?.provider?.name === 'KARL LAGERFELD'){
-                  <img src="assets/images/karl-logo.png" style="max-width: 40px;">
+
+                  <img
+                    src="assets/images/karl-logo.png"
+                    style="max-width: 40px;">
+
+                  }@else if(pedido?.compraData?.compra?.provider?.name === 'ASOS'){
+
+                  <img
+                    src="assets/images/ASOS.svg"
+                    style="max-width: 40px;">
+
+                  }@else if(pedido?.compraData?.compra?.provider?.name === 'FOOTLOCKER'){
+
+                  <img
+                    src="assets/images/footlocker.png"
+                    style="max-width: 40px;">
+
+                  }@else if(pedido?.compraData?.compra?.provider?.name === 'CHAMPS SPORTS'){
+
+                  <img
+                    src="assets/images/champs.svg"
+                    style="max-width: 40px;">
+
+                  }@else if(pedido?.compraData?.compra?.provider?.name === 'AMAZON MED'){
+
+                  <img
+                    src="assets/images/col-flag.png"
+                    style="max-width: 20px;">
+
+                  <img
+                    src="assets/images/amazon.png"
+                    style="max-width: 30px">
 
                   }
-                  @else if(pedido?.compraData?.compra?.provider?.name === 'ASOS'){
-                  <img src="assets/images/ASOS.svg" style="max-width: 40px;">
+
                   }
-                  @else if(pedido?.compraData?.compra?.provider?.name === 'FOOTLOCKER'){
-                  <img src="assets/images/footlocker.png" style="max-width: 40px;">
-                  }
-                  @else if(pedido?.compraData?.compra?.provider?.name === 'CHAMPS SPORTS'){
-                  <img src="assets/images/champs.svg" style="max-width: 40px;">
-                  }
-                  @else if(pedido?.compraData?.compra?.provider?.name === 'AMAZON MED'){
-                  <img src="assets/images/col-flag.png" style="max-width: 20px;">
-                  <img src="assets/images/amazon.png" style="max-width: 30px">
-                  }
-                  }
+
                   <br>
 
-                  {{ pedido.pedido?.items[0].name}}
+                  {{ pedido.pedido?.items[0].name }}
+
                 </a>
               </td>
+
+              <!-- Información de venta -->
               @if(pedido.pedido) {
-              <td (click)="verDetallePedido(pedido)">{{ pedido.pedido.date | date:"dd-MM-YYYY"}}</td>
-              <td (click)="verDetallePedido(pedido)">${{ pedido.pedido.total | number }}</td>
-              <td [ngClass]="pedido.colorText" (click)="verDetallePedido(pedido)"><b style="font-size: 15px;">${{ pedido.saldo | number }}</b></td>
+
+              <td (click)="verDetallePedido(pedido)">
+                {{ pedido.pedido.date | date:"dd-MM-YYYY" }}
+              </td>
+
+              <td (click)="verDetallePedido(pedido)">
+                ${{ pedido.pedido.total | number }}
+              </td>
+
+              <td
+                [ngClass]="pedido.colorText"
+                (click)="verDetallePedido(pedido)">
+
+                <b style="font-size: 15px;">
+                  ${{ pedido.saldo | number }}
+                </b>
+
+              </td>
+
               }
+
+              <!-- Compra asociada -->
               @if(pedido.compraData){
-              <td>${{ pedido?.compraData.valor | number}}</td>
+
               <td>
+                ${{ pedido?.compraData.valor | number }}
+              </td>
+
+              <!-- Pagos -->
+              <td>
+
                 @if(pedido?.pago && pedido?.pago.length>0){
+
                 @for(pago of pedido?.pago; track pago?.id) {
-                <span class="badge badge-pill badge-primary" style="font-size: 10px !important;">
-                  <img *ngIf="pago.formaPago==='SISTECREDITO'" style="max-width: 90px;"
+
+                <span
+                  class="badge badge-pill badge-primary"
+                  style="font-size: 10px !important;">
+
+                  <img
+                    *ngIf="pago.formaPago==='SISTECREDITO'"
+                    style="max-width: 90px;"
                     src="assets/images/sistecredito-logo.png">
-                  <img *ngIf="pago.formaPago==='ADDI'" style="max-width: 70px;" src="assets/images/addi-logo.png">
-                  <img *ngIf="pago.formaPago!=='ADDI' && pago.formaPago!=='SISTECREDITO'" style="max-width: 40px;"
+
+                  <img
+                    *ngIf="pago.formaPago==='ADDI'"
+                    style="max-width: 70px;"
+                    src="assets/images/addi-logo.png">
+
+                  <img
+                    *ngIf="pago.formaPago!=='ADDI' && pago.formaPago!=='SISTECREDITO'"
+                    style="max-width: 40px;"
                     src="assets/images/efectivo.png">
 
-                  : <b class="text-black">${{pago.valor | number}}</b>
+                  : <b class="text-black">${{ pago.valor | number }}</b>
+
                 </span>
 
                 }
+
                 }@else{
+
                 <b class="text-black">SIN PAGAR</b>
+
                 }
+
               </td>
+
+              <!-- Consolidado -->
               <td>
+
                 @if(pedido?.guia){
-                <span class="text-black"
-                  style="font-size: 10px !important;">{{pedido.guia}}</span><br>
-                  @if(pedido?.infoCaja?.states && pedido?.infoCaja?.states?.length>0){
-                    <span style="font-size: 10px !important;">{{pedido?.infoCaja?.states[pedido?.infoCaja?.states?.length-1].status}}</span>
-                  }
+
+                <span
+                  class="text-black"
+                  style="font-size: 10px !important;">
+                  {{ pedido.guia }}
+                </span>
+
+                <br>
+
+                @if(pedido?.infoCaja?.states && pedido?.infoCaja?.states?.length>0){
+
+                <span style="font-size: 10px !important;">
+                  {{ pedido?.infoCaja?.states[pedido?.infoCaja?.states?.length-1].status }}
+                </span>
+
+                }
+
                 }@else{
-                <span class="badge badge-pill badge-danger text-black" style="font-size: 10px !important;">
+
+                <span
+                  class="badge badge-pill badge-danger text-black"
+                  style="font-size: 10px !important;">
                   No
                 </span>
+
                 }
+
               </td>
 
-              <td style="max-width: 150px !important;">{{pedido.estadoCompra}}
-                <i *ngIf="pedido.estadoCompra === 'Comprado' " class="fa fa-check text-c-success"
-                  aria-hidden="true"></i>
+              <!-- Estado de compra y seguimiento -->
+              <td style="max-width: 150px !important;">
+
+                {{ pedido.estadoCompra }}
+
+                <i
+                  *ngIf="pedido.estadoCompra === 'Comprado'"
+                  class="fa fa-check text-c-success"
+                  aria-hidden="true">
+                </i>
+
                 <br>
-                <label for="inlineFormSelectPref" class="sr-only">Preference</label>
+
+                <label for="inlineFormSelectPref" class="sr-only">
+                  Preference
+                </label>
+
                 <div ngbDropdown class="d-inline-block">
-                  <span class="badge  estado" style="box-shadow: 8px 8px 24px 0px rgba(66, 68, 90, 1);"
-                    [ngClass]="this.obtenerColor(pedido.trackingCompra)" id="dropdownBasic1" ngbDropdownToggle
-                    *ngIf="pedido.estadoCompra && pedido.estadoCompra!=='Falta comprar'">{{pedido.trackingCompra
-                    && pedido.estadoCompra!=='Falta comprar' ? pedido.trackingCompra :'Sin definir'}}<i
-                      *ngIf="!pedido.trackingCompra" class="fa fa-exclamation-triangle text-c-red"
-                      aria-hidden="true"></i></span>
+
+                  <span
+                    class="badge estado"
+                    style="box-shadow: 8px 8px 24px 0px rgba(66, 68, 90, 1);"
+                    [ngClass]="this.obtenerColor(pedido.trackingCompra)"
+                    id="dropdownBasic1"
+                    ngbDropdownToggle
+                    *ngIf="pedido.estadoCompra && pedido.estadoCompra!=='Falta comprar'">
+
+                    {{
+                      pedido.trackingCompra &&
+                      pedido.estadoCompra!=='Falta comprar'
+                      ? pedido.trackingCompra
+                      : 'Sin definir'
+                    }}
+
+                    <i
+                      *ngIf="!pedido.trackingCompra"
+                      class="fa fa-exclamation-triangle text-c-red"
+                      aria-hidden="true">
+                    </i>
+
+                  </span>
+
                   <div ngbDropdownMenu aria-labelledby="dropdownBasic1">
-                    <button ngbDropdownItem (click)="cambiarEstadoCompra(opcion.name,pedido.id, $index)"
-                      *ngFor="let opcion of estadosCompraPedidos">{{opcion.name}}
+
+                    <button
+                      ngbDropdownItem
+                      (click)="cambiarEstadoCompra(opcion.name,pedido.id, $index)"
+                      *ngFor="let opcion of estadosCompraPedidos">
+
+                      {{ opcion.name }}
+
                     </button>
+
                   </div>
+
                 </div>
+
+                <!-- Novedades del pedido -->
                 @if(pedido.novedades && pedido.novedades.length>0){
+
                 <br>
-                <p *ngFor="let novedad of pedido.novedades" class="badge badge-pill badge-warning text-black"
+
+                <p
+                  *ngFor="let novedad of pedido.novedades"
+                  class="badge badge-pill badge-warning text-black"
                   style="font-size: 10px !important; margin: 2px;">
-                  <i class="fa fa-exclamation-triangle text-c-yellow" aria-hidden="true" style="font-size: 30px;"></i>
-                  {{novedad.novedad}}
+
+                  <i
+                    class="fa fa-exclamation-triangle text-c-yellow"
+                    aria-hidden="true"
+                    style="font-size: 30px;">
+                  </i>
+
+                  {{ novedad.novedad }}
+
                 </p>
+
                 }
+
+                <!-- Novedades de la compra -->
                 @if(pedido.compraData && pedido.compraData.novedad){
-                <br>
-                <p class="badge badge-pill badge-warning text-black" style="font-size: 10px !important; margin: 2px;">
 
-                  <i class="fa fa-exclamation-triangle text-c-yellow" aria-hidden="true" style="font-size: 30px;"></i>
-                  {{pedido.compraData.novedad}}
+                <br>
+
+                <p
+                  class="badge badge-pill badge-warning text-black"
+                  style="font-size: 10px !important; margin: 2px;">
+
+                  <i
+                    class="fa fa-exclamation-triangle text-c-yellow"
+                    aria-hidden="true"
+                    style="font-size: 30px;">
+                  </i>
+
+                  {{ pedido.compraData.novedad }}
+
                 </p>
 
-
                 }
+
               </td>
 
-
+              <!-- Acciones administrativas -->
               <td class="buttonAction">
+
                 <div class="row">
-                  <button type="button" *ngIf="pedido.estadoCompra==='Falta comprar' && !accioNotificarLlegada"
-                    class="btn btn-primary mt-2" (click)="pagarSaldoFacturaCompra(pedido)">Comprar</button>
-                  <button type="button" *ngIf="pedido.saldo!==0 && !accioNotificarLlegada"
-                    class="btn btn-success   mt-2" (click)="pagarFactura(pedido, $index)">Abonar</button>
-               
-               <button type="button" *ngIf="!accioNotificarLlegada" class="btn btn-danger mt-2"
-                    (click)="cancelarPedido(pedido)">Cancelar</button>
-                  <button type="button" *ngIf="!accioNotificarLlegada" class="btn btn-info mt-2"
-                    (click)="generarNovedad(pedido)">Novedades</button>
-                  
+
+                  <button
+                    type="button"
+                    *ngIf="pedido.estadoCompra==='Falta comprar'"
+                    class="btn btn-primary mt-2"
+                    (click)="pagarSaldoFacturaCompra(pedido)">
+                    Comprar
+                  </button>
+
+                  <button
+                    type="button"
+                    *ngIf="pedido.saldo!==0"
+                    class="btn btn-success mt-2"
+                    (click)="pagarFactura(pedido, $index)">
+                    Abonar
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn btn-danger mt-2"
+                    (click)="cancelarPedido(pedido)">
+                    Cancelar
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn btn-info mt-2"
+                    (click)="generarNovedad(pedido)">
+                    Novedades
+                  </button>
 
                 </div>
-                <div class="form-group" *ngIf="accioNotificarLlegada">
-                  <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="gridCheck"
-                      (click)="onCheckboxClickNotificarLLegada(pedido, $event)"
-                      style="width: 25px; height: 25px;margin: auto;" />
-                  </div>
-                </div>
+
               </td>
-
 
               }@else {
-              @if(!pedido.cancelado){
-              <td>No relacionado</td>
-              <td>No relacionado</td>
 
+              <!-- Pedido sin compra asociada -->
+              @if(!pedido.cancelado){
+
+              <td>No relacionado</td>
+              <td>No relacionado</td>
               <td>No relacionado</td>
               <td>No relacionado</td>
 
               <td>
-                <button type="button" *ngIf="!pedido.compraData && !pedido.cancelado" class="btn btn-secondary"
-                  (click)="generarFacturaCompra(pedido)">Generar factura compra</button>
+                <button
+                  type="button"
+                  *ngIf="!pedido.compraData && !pedido.cancelado"
+                  class="btn btn-secondary"
+                  (click)="generarFacturaCompra(pedido)">
+                  Generar factura compra
+                </button>
               </td>
+
               }@else{
+
               <td><b>CANCELADO</b></td>
               <td><b>CANCELADO</b></td>
               <td><b>CANCELADO</b></td>
               <td><b>CANCELADO</b></td>
               <td><b>CANCELADO</b></td>
+
               }
+
               }
+
             </tr>
-            }
-
-
-
 
             }
 
+            }
 
           </tbody>
 
         </table>
+
+        <!-- Paginación -->
         <div class="d-flex justify-content-between p-2" *ngIf="tableService">
-          <ngb-pagination [collectionSize]="(total$ | async)!" [(page)]="tableService!.page"
+
+          <ngb-pagination
+            [collectionSize]="(total$ | async)!"
+            [(page)]="tableService!.page"
             [pageSize]="tableService!.pageSize">
           </ngb-pagination>
 
-          <select class="form-select" style="width: auto" name="pageSize" [(ngModel)]="tableService!.pageSize">
+          <select
+            class="form-select"
+            style="width: auto"
+            name="pageSize"
+            [(ngModel)]="tableService!.pageSize">
+
             <option [ngValue]="10">10 items per page</option>
             <option [ngValue]="50">50 items per page</option>
             <option [ngValue]="100">100 items per page</option>
+
           </select>
+
         </div>
 
       </div>

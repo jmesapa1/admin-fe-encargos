@@ -20,7 +20,6 @@ import { GenerarFacturaCompraComponent } from '../modal/generar-factura-compra/g
 import { PagoCompraComponent } from '../modal/pago-compra/pago-compra.component';
 import { ConsolidarCargaComponent } from '../modal/consolidar-carga/consolidar-carga.component';
 import { GenerarNovedadComponent } from '../modal/generar-novedad/generar-novedad.component';
-import { ResumenPedidosSeleccionadosComponent } from '../modal/resumen-pedidos-seleccionado/resumen-pedidos-seleccionados.component';
 
 
 const compare = (v1: string | number, v2: string | number) => (v1 < v2 ? -1 : v1 > v2 ? 1 : 0);
@@ -136,7 +135,6 @@ export default class PedidosComponent {
   compraEntregaInmediata: any[] = []
   pedidosOriginal: any[] = []
   comprasGeneral: any[] = []
-  pedidosRecienLlegados: any[] = []
 
   pedidosSaldo = 0
   compraPendientesSaldo = 0
@@ -154,7 +152,6 @@ export default class PedidosComponent {
   sortColumn: string = '';
   sortDirection: string = '';
 
-  accioNotificarLlegada = false;
 
   private _searchTerm = '';
   estadoFiltrado : undefined | string
@@ -405,36 +402,5 @@ export default class PedidosComponent {
         alert("Error al habilitar la venta")
       }
     })
-  }
-
-
-  notificarLLegada() {
-    if (this.accioNotificarLlegada) {
-      this.accioNotificarLlegada = false;
-    } else {
-      this.accioNotificarLlegada = true;
-    }
-    this.pedidosRecienLlegados = []
-  }
-
-  onCheckboxClickNotificarLLegada(pedido: any, event: any) {
-    const isChecked = event.target.checked;
-
-    if (isChecked) {
-      this.pedidosRecienLlegados.push(pedido);
-    } else {
-      this.pedidosRecienLlegados = this.pedidosRecienLlegados.filter(p => p.id !== pedido.id);
-    }
-    if (this.pedidosRecienLlegados.length === 5) {
-      this.confirmarLLegada()
-    }
-  }
-
-  confirmarLLegada() {
-    if (confirm("¿Está seguro de confirmar la llegada de los pedidos seleccionados? - " + this.pedidosRecienLlegados.length + " pedidos")) {
-      // Lógica para confirmar la llegada del pedido
-      const modal = this.modalService.open(ResumenPedidosSeleccionadosComponent, { size: 'lg', backdrop: 'static', ariaLabelledBy: 'modal-basic-title' })
-      modal.componentInstance.pedidos = this.pedidosRecienLlegados;
-    }
   }
 }
