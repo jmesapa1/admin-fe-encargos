@@ -1,8 +1,7 @@
-// Angular Import
+
 import { NgModule } from '@angular/core';
 import { Routes, RouterModule } from '@angular/router';
 
-// project import
 import { AdminComponent } from './theme/layout/admin/admin.component';
 import { GuestComponent } from './theme/layout/guest/guest.component';
 
@@ -13,36 +12,31 @@ const routes: Routes = [
     children: [
       {
         path: '',
-        redirectTo: '/home',
+        redirectTo: 'pedidos',
         pathMatch: 'full'
       },
       {
-        path: 'home',
-        loadComponent: () => import('./demo/dashboard/dash-analytics.component')
-      },
-      {
-        path: 'component',
-        loadChildren: () => import('./demo/ui-element/ui-basic.module').then((m) => m.UiBasicModule)
-      },
-      {
-        path: 'chart',
-        loadComponent: () => import('./demo/chart & map/core-apex.component')
-      },
-      {
-        path: 'forms',
-        loadComponent: () => import('./demo/forms & tables/form-elements/form-elements.component')
-      },
-      {
-        path: 'tables',
-        loadComponent: () => import('./demo/forms & tables/tbl-bootstrap/tbl-bootstrap.component')
-      },
-      {
         path: 'pedidos',
-        loadComponent: () => import('./demo/pedidos/pedidos.component')
+        loadComponent: () =>
+          import('./demo/pedidos/pedidos.component')
+      },
+      {
+        path: 'home',
+        loadComponent: () =>
+          import('./components/proximamente/proximamente.component')
+            .then(m => m.ProximamenteComponent),
+        data: {
+          titulo: 'Dashboard'
+        }
       },
       {
         path: 'control-gastos',
-        loadComponent: () => import('./demo/control-gastos/control-gastos.component')
+        loadComponent: () =>
+          import('./components/proximamente/proximamente.component')
+            .then(m => m.ProximamenteComponent),
+        data: {
+          titulo: 'Control de gastos'
+        }
       }
     ]
   },
@@ -51,15 +45,15 @@ const routes: Routes = [
     component: GuestComponent,
     children: [
       {
-        path: 'auth/signup',
-        loadComponent: () => import('./demo/authentication/sign-up/sign-up.component'),
-
-      },
-      {
         path: 'auth/signin',
-        loadComponent: () => import('./demo/authentication/sign-in/sign-in.component')
+        loadComponent: () =>
+          import('./demo/authentication/sign-in/sign-in.component')
       }
     ]
+  },
+  {
+    path: '**',
+    redirectTo: 'pedidos'
   }
 ];
 
