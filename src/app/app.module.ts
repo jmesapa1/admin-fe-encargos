@@ -28,6 +28,7 @@ import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@a
 import { NgbDropdownConfig } from '@ng-bootstrap/ng-bootstrap';
 import { NgxUiLoaderConfig, NgxUiLoaderModule, PB_DIRECTION, POSITION, SPINNER } from 'ngx-ui-loader';
 import { LoadingInterceptor } from './interceptors/loader-intercpetor.interceptor';
+import { AuthInterceptor } from './core/auth/auth.interceptor';
 import { CommonModule, DecimalPipe } from '@angular/common';
 
 const ngxUiLoaderConfig: NgxUiLoaderConfig = {
@@ -77,6 +78,11 @@ const ngxUiLoaderConfig: NgxUiLoaderConfig = {
     {
       provide: HTTP_INTERCEPTORS,
       useClass: LoadingInterceptor,
+      multi: true
+    },
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: AuthInterceptor,
       multi: true
     },
     DecimalPipe
