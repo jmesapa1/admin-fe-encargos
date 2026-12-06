@@ -1,5 +1,7 @@
 // Angular Import
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthService } from 'src/app/core/auth/auth.service';
 import { animate, style, transition, trigger } from '@angular/animations';
 
 // bootstrap
@@ -25,6 +27,52 @@ import { PedidosService } from 'src/app/services/pedidos/pedidos.service';
   ]
 })
 export class NavRightComponent {
+
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+
+  cerrandoSesion = false;
+  errorSesion = '';
+
+  get nombreUsuario(): string {
+    return this.authService.usuarioActual?.displayName
+      || 'Administrador LEDS';
+  }
+
+  get correoUsuario(): string {
+    return this.authService.usuarioActual?.email || '';
+  }
+
+  async cerrarSesion(): Promise<void> {
+
+    if (this.cerrandoSesion) {
+      return;
+    }
+
+    this.cerrandoSesion = true;
+    this.errorSesion = '';
+
+    try {
+
+      await this.authService.cerrarSesion();
+
+      await this.router.navigate(
+        ['/auth/signin'],
+        { replaceUrl: true }
+      );
+
+    } catch {
+
+      this.errorSesion =
+        'No fue posible cerrar la sesion. Intenta nuevamente.';
+
+    } finally {
+
+      this.cerrandoSesion = false;
+
+    }
+  }
+
   // public props
   visibleUserList: boolean;
   chatMessage: boolean;
