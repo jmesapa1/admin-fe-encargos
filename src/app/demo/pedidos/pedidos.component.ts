@@ -1,3 +1,20 @@
+import {
+  crearFiltrosIniciales,
+  TAMANOS_PAGINA_PEDIDOS
+} from './models/pedidos-filtros.model';
+
+import type {
+  PedidosFiltros,
+  PedidosResultadoTabla,
+  FiltroEstadoPedido,
+  ColumnaOrdenPedido,
+  TamanoPaginaPedidos
+} from './models/pedidos-filtros.model';
+
+import {
+  procesarTablaPedidos
+} from './utils/pedidos-tabla.util';
+
 import { calcularPedidosIndicadores } from './utils/pedidos-indicadores.util';
 import type { PedidosIndicadores } from './models/pedidos-indicadores.model';
 
@@ -171,6 +188,31 @@ private readonly pedidosMonitor =
 
   filasMonitor: PedidoFila[] = [];
 
+  filtrosMonitor: PedidosFiltros =
+    crearFiltrosIniciales();
+
+  resultadoTabla: PedidosResultadoTabla =
+    procesarTablaPedidos([], this.filtrosMonitor);
+
+  readonly tamanosPaginaMonitor =
+    TAMANOS_PAGINA_PEDIDOS;
+
+  readonly filtrosEstadoMonitor: readonly {
+    valor: FiltroEstadoPedido;
+    nombre: string;
+  }[] = [
+    { valor: 'TODOS', nombre: 'Todos' },
+    { valor: 'FALTA_COMPRAR', nombre: 'Falta comprar' },
+    { valor: 'PENDIENTE', nombre: 'Pendiente' },
+    { valor: 'EN_CAMINO_USA', nombre: 'En camino USA' },
+    { valor: 'ENTREGADO_USA', nombre: 'Entregado USA' },
+    { valor: 'EN_CAMINO_MED', nombre: 'En camino a MED' },
+    { valor: 'ESPERA_DESPACHO', nombre: 'Espera de despacho' },
+    { valor: 'ENTREGADO_CLIENTE', nombre: 'Entregado cliente' },
+    { valor: 'NOVEDAD', nombre: 'Novedad' },
+    { valor: 'CANCELADO', nombre: 'Cancelado' }
+  ];
+
   indicadoresMonitor: PedidosIndicadores | null = null;
 
   cargandoMonitor = false;
@@ -178,6 +220,130 @@ private readonly pedidosMonitor =
 
   ngOnInit(): void {
     this.cargarMonitor();
+  }
+
+
+  actualizarTablaMonitor(): void {
+
+    this.resultadoTabla = procesarTablaPedidos(
+      this.filasMonitor,
+      this.filtrosMonitor
+    );
+
+    this.filtrosMonitor = {
+      ...this.filtrosMonitor,
+      pagina: this.resultadoTabla.pagina
+    };
+
+  }
+
+  cambiarBusquedaMonitor(busqueda: string): void {
+
+    this.filtrosMonitor = {
+      ...this.filtrosMonitor,
+      busqueda,
+      pagina: 1
+    };
+
+    this.actualizarTablaMonitor();
+
+  }
+
+  cambiarEstadoMonitor(
+    estado: FiltroEstadoPedido
+  ): void {
+
+    this.filtrosMonitor = {
+      ...this.filtrosMonitor,
+      estado,
+      pagina: 1
+    };
+
+    this.actualizarTablaMonitor();
+
+  }
+
+  cambiarOrdenMonitor(
+    columna: ColumnaOrdenPedido
+  ): void {
+
+    const mismoOrden =
+      this.filtrosMonitor.columnaOrden === columna;
+
+    const direccion =
+      mismoOrden &&
+      this.filtrosMonitor.direccionOrden === 'asc'
+        ? 'desc'
+        : 'asc';
+
+    this.filtrosMonitor = {
+      ...this.filtrosMonitor,
+      columnaOrden: columna,
+      direccionOrden: direccion,
+      pagina: 1
+    };
+
+    this.actualizarTablaMonitor();
+
+  }
+
+  cambiarPaginaMonitor(pagina: number): void {
+
+    this.filtrosMonitor = {
+      ...this.filtrosMonitor,
+      pagina
+    };
+
+    this.actualizarTablaMonitor();
+
+  }
+
+  cambiarTamanoPaginaMonitor(
+    valor: number | string
+  ): void {
+
+    const tamano = Number(valor);
+
+    if (
+      tamano !== 10 &&
+      tamano !== 50 &&
+      tamano !== 100
+    ) {
+      return;
+    }
+
+    this.filtrosMonitor = {
+      ...this.filtrosMonitor,
+      tamanoPagina: tamano as TamanoPaginaPedidos,
+      pagina: 1
+    };
+
+    this.actualizarTablaMonitor();
+
+  }
+
+  limpiarFiltrosMonitor(): void {
+
+    this.filtrosMonitor = crearFiltrosIniciales();
+
+    this.actualizarTablaMonitor();
+
+  }
+
+  iconoOrdenMonitor(
+    columna: ColumnaOrdenPedido
+  ): string {
+
+    if (
+      this.filtrosMonitor.columnaOrden !== columna
+    ) {
+      return '↕';
+    }
+
+    return this.filtrosMonitor.direccionOrden === 'asc'
+      ? '↑'
+      : '↓';
+
   }
 
   cargarMonitor(): void {
@@ -194,6 +360,8 @@ private readonly pedidosMonitor =
 
       next: ({ filas }) => {
         this.filasMonitor = filas;
+
+        this.actualizarTablaMonitor();
 
         this.indicadoresMonitor =
           calcularPedidosIndicadores(filas);

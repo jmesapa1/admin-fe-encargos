@@ -267,86 +267,87 @@
 }
 
 
-@if (false) {
-<!-- Buscador -->
-    <div class="mb-3 row">
+
+<!-- Buscador y filtros del monitor -->
+
+@if (!cargandoMonitor && !errorMonitor) {
+
+  <div class="row align-items-center mb-3">
+
+    <div class="col-md-7 col-lg-5">
 
       <label
-        for="table-complete-search"
-        class="col-xs-3 col-sm-auto col-form-label">
-        Nombre de cliente o referencia:
+        for="busqueda-monitor"
+        class="form-label">
+        Buscar pedido
       </label>
 
-      <div class="col-xs-3 col-sm-auto">
-        <input
-          id="table-complete-search"
-          type="text"
-          (ngModelChange)="onSearchChange($event)"
-          class="form-control"
-          name="searchTerm"
-          [(ngModel)]="searchTerm" />
-      </div>
-
-      @if (tableService.loading$ | async) {
-      <span class="col col-form-label">Loading...</span>
-      }
+      <input
+        id="busqueda-monitor"
+        type="search"
+        class="form-control"
+        placeholder="Cliente, producto o ID del pedido"
+        [value]="filtrosMonitor.busqueda"
+        (input)="cambiarBusquedaMonitor(
+          $any($event.target).value
+        )">
 
     </div>
 
-    <!-- Filtros y consolidación -->
-    <div class="mt-0 d-flex flex-wrap gap-2">
-
-      <button
-        (click)="filtrar('Falta comprar')"
-        type="button"
-        class="btn btn-icon btn-outline-danger d-inline-flex">
-        <i class="feather icon-alert-triangle"></i>
-        Falta comprar
-      </button>
+    <div class="col-md-auto mt-3">
 
       <button
         type="button"
-        (click)="filtrar('Entregado cliente')"
-        class="btn btn-icon btn-outline-success d-inline-flex">
-        <i class="feather icon-alert-triangle"></i>
-        Entregado
-      </button>
+        class="btn btn-outline-secondary"
+        (click)="limpiarFiltrosMonitor()">
 
-      <button
-        type="button"
-        (click)="filtrar('En camino a MED')"
-        class="btn btn-icon btn-outline-info d-inline-flex">
-        <i class="feather icon-alert-triangle"></i>
-        En camino a MED
-      </button>
+        <i class="feather icon-refresh-cw"></i>
+        Limpiar filtros
 
-      <button
-        type="button"
-        (click)="filtrar('En camino USA')"
-        class="btn btn-icon btn-outline-info d-inline-flex">
-        <i class="feather icon-alert-triangle"></i>
-        En camino USA
-      </button>
-
-      <button
-        type="button"
-        (click)="filtrar('Espera de despacho')"
-        class="btn btn-icon btn-outline-warning d-inline-flex">
-        <i class="feather icon-alert-triangle"></i>
-        Espera de despacho
-      </button>
-
-      <button
-        type="button"
-        (click)="consolidarCarga()"
-        class="btn btn-icon btn-primary d-inline-flex ms-auto">
-        <i class="feather icon-box"></i>
-        Consolidar carga
       </button>
 
     </div>
+
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-3">
+
+    @for (filtro of filtrosEstadoMonitor;
+          track filtro.valor) {
+
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-primary]="
+          filtrosMonitor.estado === filtro.valor
+        "
+        [class.btn-outline-secondary]="
+          filtrosMonitor.estado !== filtro.valor
+        "
+        [attr.aria-pressed]="
+          filtrosMonitor.estado === filtro.valor
+        "
+        (click)="cambiarEstadoMonitor(filtro.valor)">
+
+        {{ filtro.nombre }}
+
+      </button>
 
     }
+
+  </div>
+
+  <div class="text-muted mb-2">
+
+    <small>
+      {{ resultadoTabla.totalFiltrado | number }}
+      de {{ filasMonitor.length | number }}
+      pedidos encontrados
+    </small>
+
+  </div>
+
+}
 
 <!-- Tabla principal -->
     <div class="table-container">
@@ -356,45 +357,235 @@
 
           <thead>
             <tr>
-              <th scope="col">
-                <span>Id</span>
-              </th>
+              <th scope="col"
+    [attr.aria-sort]="
+      filtrosMonitor.columnaOrden === 'id'
+        ? (filtrosMonitor.direccionOrden === 'asc'
+          ? 'ascending' : 'descending')
+        : 'none'
+    ">
 
-              <th scope="col">
-                <span>Cliente</span>
-              </th>
+  <button
+    type="button"
+    class="btn btn-link p-0 text-reset text-decoration-none"
+    style="font-size: inherit; font-weight: inherit;"
+    (click)="cambiarOrdenMonitor('id')">
 
-              <th scope="col">
-                <span>Producto</span>
-              </th>
+    Id
+    <span aria-hidden="true">
+      {{ iconoOrdenMonitor('id') }}
+    </span>
 
-              <th scope="col">
-                <span>Fecha pedido</span>
-              </th>
+  </button>
 
-              <th scope="col">
-                <span>Valor venta</span>
-              </th>
+</th>
 
-              <th scope="col">
-                <span>Saldo venta</span>
-              </th>
+              <th scope="col"
+    [attr.aria-sort]="
+      filtrosMonitor.columnaOrden === 'clienteNombre'
+        ? (filtrosMonitor.direccionOrden === 'asc'
+          ? 'ascending' : 'descending')
+        : 'none'
+    ">
 
-              <th scope="col">
-                <span>Valor compra</span>
-              </th>
+  <button
+    type="button"
+    class="btn btn-link p-0 text-reset text-decoration-none"
+    style="font-size: inherit; font-weight: inherit;"
+    (click)="cambiarOrdenMonitor('clienteNombre')">
 
-              <th scope="col">
-                <span>Pagos</span>
-              </th>
+    Cliente
+    <span aria-hidden="true">
+      {{ iconoOrdenMonitor('clienteNombre') }}
+    </span>
 
-              <th scope="col">
-                <span>Consolidado</span>
-              </th>
+  </button>
 
-              <th scope="col">
-                <span>Estado compra</span>
-              </th>
+</th>
+
+              <th scope="col"
+    [attr.aria-sort]="
+      filtrosMonitor.columnaOrden === 'producto'
+        ? (filtrosMonitor.direccionOrden === 'asc'
+          ? 'ascending' : 'descending')
+        : 'none'
+    ">
+
+  <button
+    type="button"
+    class="btn btn-link p-0 text-reset text-decoration-none"
+    style="font-size: inherit; font-weight: inherit;"
+    (click)="cambiarOrdenMonitor('producto')">
+
+    Producto
+    <span aria-hidden="true">
+      {{ iconoOrdenMonitor('producto') }}
+    </span>
+
+  </button>
+
+</th>
+
+              <th scope="col"
+    [attr.aria-sort]="
+      filtrosMonitor.columnaOrden === 'fecha'
+        ? (filtrosMonitor.direccionOrden === 'asc'
+          ? 'ascending' : 'descending')
+        : 'none'
+    ">
+
+  <button
+    type="button"
+    class="btn btn-link p-0 text-reset text-decoration-none"
+    style="font-size: inherit; font-weight: inherit;"
+    (click)="cambiarOrdenMonitor('fecha')">
+
+    Fecha pedido
+    <span aria-hidden="true">
+      {{ iconoOrdenMonitor('fecha') }}
+    </span>
+
+  </button>
+
+</th>
+
+              <th scope="col"
+    [attr.aria-sort]="
+      filtrosMonitor.columnaOrden === 'valorVenta'
+        ? (filtrosMonitor.direccionOrden === 'asc'
+          ? 'ascending' : 'descending')
+        : 'none'
+    ">
+
+  <button
+    type="button"
+    class="btn btn-link p-0 text-reset text-decoration-none"
+    style="font-size: inherit; font-weight: inherit;"
+    (click)="cambiarOrdenMonitor('valorVenta')">
+
+    Valor venta
+    <span aria-hidden="true">
+      {{ iconoOrdenMonitor('valorVenta') }}
+    </span>
+
+  </button>
+
+</th>
+
+              <th scope="col"
+    [attr.aria-sort]="
+      filtrosMonitor.columnaOrden === 'saldoVenta'
+        ? (filtrosMonitor.direccionOrden === 'asc'
+          ? 'ascending' : 'descending')
+        : 'none'
+    ">
+
+  <button
+    type="button"
+    class="btn btn-link p-0 text-reset text-decoration-none"
+    style="font-size: inherit; font-weight: inherit;"
+    (click)="cambiarOrdenMonitor('saldoVenta')">
+
+    Saldo venta
+    <span aria-hidden="true">
+      {{ iconoOrdenMonitor('saldoVenta') }}
+    </span>
+
+  </button>
+
+</th>
+
+              <th scope="col"
+    [attr.aria-sort]="
+      filtrosMonitor.columnaOrden === 'valorCompra'
+        ? (filtrosMonitor.direccionOrden === 'asc'
+          ? 'ascending' : 'descending')
+        : 'none'
+    ">
+
+  <button
+    type="button"
+    class="btn btn-link p-0 text-reset text-decoration-none"
+    style="font-size: inherit; font-weight: inherit;"
+    (click)="cambiarOrdenMonitor('valorCompra')">
+
+    Valor compra
+    <span aria-hidden="true">
+      {{ iconoOrdenMonitor('valorCompra') }}
+    </span>
+
+  </button>
+
+</th>
+
+              <th scope="col"
+    [attr.aria-sort]="
+      filtrosMonitor.columnaOrden === 'totalPagado'
+        ? (filtrosMonitor.direccionOrden === 'asc'
+          ? 'ascending' : 'descending')
+        : 'none'
+    ">
+
+  <button
+    type="button"
+    class="btn btn-link p-0 text-reset text-decoration-none"
+    style="font-size: inherit; font-weight: inherit;"
+    (click)="cambiarOrdenMonitor('totalPagado')">
+
+    Pagos
+    <span aria-hidden="true">
+      {{ iconoOrdenMonitor('totalPagado') }}
+    </span>
+
+  </button>
+
+</th>
+
+              <th scope="col"
+    [attr.aria-sort]="
+      filtrosMonitor.columnaOrden === 'consolidadoId'
+        ? (filtrosMonitor.direccionOrden === 'asc'
+          ? 'ascending' : 'descending')
+        : 'none'
+    ">
+
+  <button
+    type="button"
+    class="btn btn-link p-0 text-reset text-decoration-none"
+    style="font-size: inherit; font-weight: inherit;"
+    (click)="cambiarOrdenMonitor('consolidadoId')">
+
+    Consolidado
+    <span aria-hidden="true">
+      {{ iconoOrdenMonitor('consolidadoId') }}
+    </span>
+
+  </button>
+
+</th>
+
+              <th scope="col"
+    [attr.aria-sort]="
+      filtrosMonitor.columnaOrden === 'estadoSeguimiento'
+        ? (filtrosMonitor.direccionOrden === 'asc'
+          ? 'ascending' : 'descending')
+        : 'none'
+    ">
+
+  <button
+    type="button"
+    class="btn btn-link p-0 text-reset text-decoration-none"
+    style="font-size: inherit; font-weight: inherit;"
+    (click)="cambiarOrdenMonitor('estadoSeguimiento')">
+
+    Estado compra
+    <span aria-hidden="true">
+      {{ iconoOrdenMonitor('estadoSeguimiento') }}
+    </span>
+
+  </button>
+
+</th>
 
               <th scope="col">
                 <span>Acciones</span>
@@ -428,7 +619,7 @@
     </tr>
   } @else {
 
-    @for (fila of filasMonitor; track fila.id) {
+    @for (fila of resultadoTabla.filas; track fila.id) {
 
       <tr>
 
@@ -561,7 +752,22 @@
     } @empty {
       <tr>
         <td colspan="11" class="text-center p-4">
-          No hay pedidos disponibles
+
+@if (filasMonitor.length === 0) {
+  No hay pedidos disponibles
+} @else {
+  No se encontraron pedidos con los filtros seleccionados.
+
+  <div class="mt-2">
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-secondary"
+      (click)="limpiarFiltrosMonitor()">
+      Limpiar filtros
+    </button>
+  </div>
+}
+
         </td>
       </tr>
     }
@@ -573,28 +779,74 @@
 
         </table>
 
-        <!-- Paginación -->
-        <div class="d-flex justify-content-between p-2" *ngIf="false">
 
-          <ngb-pagination
-            [collectionSize]="(total$ | async)!"
-            [(page)]="tableService!.page"
-            [pageSize]="tableService!.pageSize">
-          </ngb-pagination>
+<!-- Paginación -->
 
-          <select
-            class="form-select"
-            style="width: auto"
-            name="pageSize"
-            [(ngModel)]="tableService!.pageSize">
+@if (!cargandoMonitor && !errorMonitor) {
 
-            <option [ngValue]="10">10 items per page</option>
-            <option [ngValue]="50">50 items per page</option>
-            <option [ngValue]="100">100 items per page</option>
+  <div class="d-flex flex-wrap
+              justify-content-between
+              align-items-center gap-3 p-3">
 
-          </select>
+    <small class="text-muted">
 
-        </div>
+      Mostrando
+      {{ resultadoTabla.desde }}
+      -
+      {{ resultadoTabla.hasta }}
+      de
+      {{ resultadoTabla.totalFiltrado }}
+      pedidos
+
+    </small>
+
+    @if (resultadoTabla.totalPaginas > 1) {
+
+      <ngb-pagination
+        [collectionSize]="resultadoTabla.totalFiltrado"
+        [page]="resultadoTabla.pagina"
+        [pageSize]="filtrosMonitor.tamanoPagina"
+        [maxSize]="5"
+        [rotate]="true"
+        [boundaryLinks]="true"
+        (pageChange)="cambiarPaginaMonitor($event)">
+      </ngb-pagination>
+
+    }
+
+    <div class="d-flex align-items-center gap-2">
+
+      <label for="tamano-pagina-monitor">
+        Registros:
+      </label>
+
+      <select
+        id="tamano-pagina-monitor"
+        class="form-select form-select-sm"
+        style="width: auto"
+        [value]="filtrosMonitor.tamanoPagina"
+        (change)="cambiarTamanoPaginaMonitor(
+          $any($event.target).value
+        )">
+
+        @for (tamano of tamanosPaginaMonitor;
+              track tamano) {
+
+          <option [value]="tamano">
+            {{ tamano }} por página
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+  </div>
+
+}
+
+
 
       </div>
     </div>
