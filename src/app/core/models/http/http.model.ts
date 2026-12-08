@@ -1,0 +1,84 @@
+import type {
+  FechaHttp
+} from '../common/fecha.model';
+
+import type {
+  ApiSuccessResponse,
+  ApiListResponse
+} from '../common/api-response.model';
+
+import type {
+  PedidoConPagos,
+  CompraConPagos
+} from '../pagos/pago-factura.model';
+
+import type {
+  Pago
+} from '../pagos/pago.model';
+
+import type {
+  Proveedor
+} from '../proveedores/proveedor.model';
+
+import type {
+  MedioPago
+} from '../medios-pago/medio-pago.model';
+
+import type {
+  EstadoSeguimiento
+} from '../seguimiento/seguimiento.constants';
+
+// Entidades HTTP.
+
+export type PedidoHttp =
+  PedidoConPagos<FechaHttp>;
+
+export type CompraHttp =
+  CompraConPagos<FechaHttp>;
+
+export type PagoHttp =
+  Pago<FechaHttp>;
+
+export type ProveedorHttp =
+  Proveedor<FechaHttp>;
+
+// Listados generales.
+
+export type PedidosHttpResponse =
+  ApiSuccessResponse<PedidoHttp[]>;
+
+export type ComprasHttpResponse =
+  ApiSuccessResponse<CompraHttp[]>;
+
+// Consultas individuales.
+
+export type PedidoHttpResponse =
+  ApiSuccessResponse<PedidoHttp>;
+
+export type CompraHttpResponse =
+  ApiSuccessResponse<CompraHttp>;
+
+// Listados con total.
+
+export type PagosHttpResponse =
+  ApiListResponse<PagoHttp>;
+
+export type ProveedoresHttpResponse =
+  ApiListResponse<ProveedorHttp>;
+
+export type MediosPagoHttpResponse =
+  ApiListResponse<MedioPago>;
+
+// Catalogo de estados logisticos.
+
+export interface EstadoSeguimientoHttp {
+  estado: EstadoSeguimiento;
+  nombre: string;
+  nombreCliente: string;
+  progreso: number | null;
+  orden: number | null;
+  excepcional: boolean;
+}
+
+export type EstadosSeguimientoHttpResponse =
+  ApiSuccessResponse<EstadoSeguimientoHttp[]>;
