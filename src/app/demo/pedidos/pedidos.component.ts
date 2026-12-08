@@ -1,3 +1,5 @@
+import { calcularPedidosIndicadores } from './utils/pedidos-indicadores.util';
+import type { PedidosIndicadores } from './models/pedidos-indicadores.model';
 
 import { PedidosMonitorService } from './services/pedidos-monitor.service';
 import type { PedidoFila } from './models/pedido-fila.model';
@@ -169,6 +171,8 @@ private readonly pedidosMonitor =
 
   filasMonitor: PedidoFila[] = [];
 
+  indicadoresMonitor: PedidosIndicadores | null = null;
+
   cargandoMonitor = false;
   errorMonitor: string | null = null;
 
@@ -184,11 +188,15 @@ private readonly pedidosMonitor =
 
     this.cargandoMonitor = true;
     this.errorMonitor = null;
+    this.indicadoresMonitor = null;
 
     this.pedidosMonitor.cargarMonitor().subscribe({
 
       next: ({ filas }) => {
         this.filasMonitor = filas;
+
+        this.indicadoresMonitor =
+          calcularPedidosIndicadores(filas);
         this.cargandoMonitor = false;
       },
 

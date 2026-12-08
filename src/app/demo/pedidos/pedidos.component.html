@@ -181,59 +181,94 @@
 <div class="col-sm-12">
   <app-card cardTitle="Monitor de pedidos y compras" [options]="false">
 
-    @if (false) {
+
 <!-- Indicadores -->
-    <div>
-      <div class="row">
 
-        <div class="col-md-4 col-xl-3">
-          <app-card [hidHeader]="true" cardClass="order-card bg-c-gold">
-            <h6 class="text-white text-center">
-              <b>Total pedidos</b>
-            </h6>
-            <h4 class="m-b-0 text-center text-white">
-              {{ cantidadDePedidos | number }}
-            </h4>
-          </app-card>
-        </div>
+@if (indicadoresMonitor; as indicadores) {
 
-        <div class="col-md-4 col-xl-3">
-          <app-card [hidHeader]="true" cardClass="order-card bg-c-green">
-            <h6 class="text-white text-center">
-              <b>Saldo</b>
-            </h6>
-            <h4 class="m-b-0 text-center text-white">
-              <b>${{ pedidosSaldo | number }}</b>
-            </h4>
-          </app-card>
-        </div>
+  <div class="row">
 
-        <div class="col-md-4 col-xl-3">
-          <app-card [hidHeader]="true" cardClass="order-card bg-c-red">
-            <h6 class="text-white text-center">
-              <b>Compras pendientes</b>
-            </h6>
-            <h4 class="m-b-0 text-center text-white">
-              ${{ compraPendientesSaldo | number }}
-            </h4>
-          </app-card>
-        </div>
+    <div class="col-md-4 col-xl-3">
+      <app-card
+        [hidHeader]="true"
+        cardClass="order-card bg-c-gold">
 
-        <div class="col-md-4 col-xl-3">
-          <app-card [hidHeader]="true" cardClass="order-card bg-c-yellow-siste">
-            <h6 class="text-white text-center">
-              <b>Saldo p. entregados</b>
-            </h6>
-            <h4 class="m-b-0 text-center text-white">
-              ${{ saldoPedidosEntregados | number }}
-            </h4>
-          </app-card>
-        </div>
+        <h6 class="text-white text-center">
+          <b>Total pedidos</b>
+        </h6>
 
-      </div>
+        <h4 class="m-b-0 text-center text-white">
+          {{ indicadores.cantidadDePedidos | number }}
+        </h4>
+
+      </app-card>
     </div>
 
-    <!-- Buscador -->
+    <div class="col-md-4 col-xl-3">
+      <app-card
+        [hidHeader]="true"
+        cardClass="order-card bg-c-green">
+
+        <h6 class="text-white text-center">
+          <b>Saldo</b>
+        </h6>
+
+        <h4 class="m-b-0 text-center text-white">
+          <b>${{ indicadores.pedidosSaldo | number }}</b>
+        </h4>
+
+      </app-card>
+    </div>
+
+    <div class="col-md-4 col-xl-3">
+      <app-card
+        [hidHeader]="true"
+        cardClass="order-card bg-c-red">
+
+        <h6 class="text-white text-center">
+          <b>Compras pendientes</b>
+        </h6>
+
+        <h4 class="m-b-0 text-center text-white">
+          ${{ indicadores.compraPendientesSaldo | number }}
+        </h4>
+
+        @if (!indicadores.saldoComprasCompleto) {
+          <div class="text-white text-center mt-2">
+            <small>
+              Saldo parcial:
+              {{ indicadores.comprasNoCargadas }}
+              compra(s) sin consultar
+            </small>
+          </div>
+        }
+
+      </app-card>
+    </div>
+
+    <div class="col-md-4 col-xl-3">
+      <app-card
+        [hidHeader]="true"
+        cardClass="order-card bg-c-yellow-siste">
+
+        <h6 class="text-white text-center">
+          <b>Saldo p. entregados</b>
+        </h6>
+
+        <h4 class="m-b-0 text-center text-white">
+          ${{ indicadores.saldoPedidosEntregados | number }}
+        </h4>
+
+      </app-card>
+    </div>
+
+  </div>
+
+}
+
+
+@if (false) {
+<!-- Buscador -->
     <div class="mb-3 row">
 
       <label
