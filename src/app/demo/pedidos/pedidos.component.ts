@@ -1,3 +1,7 @@
+
+import { PedidosMonitorService } from './services/pedidos-monitor.service';
+import type { PedidoFila } from './models/pedido-fila.model';
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // angular import
 import { DecimalPipe } from '@angular/common';
@@ -157,15 +161,48 @@ export default class PedidosComponent {
 
 
   constructor(public pedidoService: PedidosService, private comprasService: ComprasService, private pedidoStorageService: PedidoStorageService, public tableService: FilterableTable) {
-    pedidoService.obtenerPedidos()
-    pedidoService.obtenerCompras()
+    }
 
-  }
+
+private readonly pedidosMonitor =
+    inject(PedidosMonitorService);
+
+  filasMonitor: PedidoFila[] = [];
+
+  cargandoMonitor = false;
+  errorMonitor: string | null = null;
 
   ngOnInit(): void {
-    this.obtenerPedidos()
-    this.obtenerCompras()
+    this.cargarMonitor();
   }
+
+  cargarMonitor(): void {
+
+    if (this.cargandoMonitor) {
+      return;
+    }
+
+    this.cargandoMonitor = true;
+    this.errorMonitor = null;
+
+    this.pedidosMonitor.cargarMonitor().subscribe({
+
+      next: ({ filas }) => {
+        this.filasMonitor = filas;
+        this.cargandoMonitor = false;
+      },
+
+      error: () => {
+        this.errorMonitor =
+          'No fue posible cargar los pedidos. Intenta nuevamente.';
+
+        this.cargandoMonitor = false;
+      }
+
+    });
+
+  }
+
 
   obtenerPedidos() {
     this.pedidoService.GetPedidos().subscribe(pedidos => {
@@ -174,7 +211,7 @@ export default class PedidosComponent {
         if (x.color === "bg-c-red") {
             x.color = "bg-c-red color-white"
             x.colorText = "color-white"
-        } 
+        }
         return {
           ...x,
           clienteNombre: x.pedido.client.name,
@@ -188,10 +225,10 @@ export default class PedidosComponent {
           color: !x.cancelado ? x.color : "cancelado"
         };
       });
-      
+
       this.pedidosOriginal = pedidosProcesados;
       this.actualizarTabla();
-      
+
       this.cantidadDePedidos = pedidos.length;
 
       // Totales
@@ -199,7 +236,7 @@ export default class PedidosComponent {
       this.compraPendientesSaldo = pedidos.reduce((acc, x) => acc + (x.compraData?.compra?.balance || 0), 0);
       this.pedidosPendientes = pedidos.filter(pedido => !pedido.compra && !pedido.cancelado && !(pedido.pedido.status === 'closed' && !pedido.cancelado && pedido.pago.length === 0))
 
-      
+
 
       this.saldoPedidosEntregados = pedidos
         .filter(x => x.trackingCompra === "Entregado cliente" && x.pedido?.balance)
