@@ -1,0 +1,1049 @@
+<div class="modal-header">
+
+  <div>
+
+    <small class="text-muted">
+      Los Encargos de Salomón
+    </small>
+
+    <h5 id="detalle-pedido-api-title" class="modal-title mb-0">
+      Detalle del pedido #{{ pedidoId }}
+    </h5>
+
+  </div>
+
+  <button
+    type="button"
+    class="btn-close"
+    aria-label="Cerrar"
+    (click)="cerrar()">
+  </button>
+
+</div>
+
+<div class="modal-body">
+
+  @if (cargando) {
+
+    <div class="text-center py-5">
+
+      <div
+        class="spinner-border text-primary"
+        role="status">
+        <span class="visually-hidden">
+          Cargando
+        </span>
+      </div>
+
+      <p class="text-muted mt-3 mb-0">
+        Consultando información del pedido...
+      </p>
+
+    </div>
+
+  } @else if (error) {
+
+    <div class="alert alert-danger">
+
+      {{ error }}
+
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-outline-primary"
+      (click)="cargarDetalle()">
+
+      Reintentar consulta
+
+    </button>
+
+  } @else {
+
+    @if (detalle; as data) {
+
+    <!-- INFORMACION CLIENTE -->
+
+    <section class="detalle-seccion">
+
+      <h6 class="detalle-titulo">
+        <i class="feather icon-user"></i>
+        Información del cliente
+      </h6>
+
+      <div class="row g-3">
+
+        <div class="col-md-8">
+
+          <span class="detalle-label">
+            Nombre del cliente
+          </span>
+
+          <div class="detalle-valor">
+            {{ data.pedido.factura.clienteNombre }}
+          </div>
+
+        </div>
+
+        <div class="col-md-4">
+
+          <span class="detalle-label">
+            ID cliente Alegra
+          </span>
+
+          <div class="detalle-valor">
+            {{ data.pedido.factura.clienteId ?? 'No disponible' }}
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- INFORMACION COMERCIAL -->
+
+    <section class="detalle-seccion">
+
+      <h6 class="detalle-titulo">
+        <i class="feather icon-shopping-bag"></i>
+        Información del pedido
+      </h6>
+
+      <div class="detalle-producto mb-3">
+
+        <span class="detalle-label">
+          Producto
+        </span>
+
+        <div class="detalle-valor">
+          {{ data.pedido.factura.productoNombre }}
+        </div>
+
+      </div>
+
+      <div class="row g-3">
+
+        <div class="col-6">
+
+          <span class="detalle-label">
+            Factura de venta
+          </span>
+
+          <div class="detalle-valor">
+            {{ data.pedido.factura.numero }}
+          </div>
+
+        </div>
+
+        <div class="col-6">
+
+          <span class="detalle-label">
+            Fecha del pedido
+          </span>
+
+          <div class="detalle-valor">
+
+            {{
+              (data.pedido.factura.fecha |
+              date:'dd/MM/yyyy') ?? 'No disponible'
+            }}
+
+          </div>
+
+        </div>
+
+        <div class="col-6">
+
+          <span class="detalle-label">
+            Cantidad
+          </span>
+
+          <div class="detalle-valor">
+            {{ data.pedido.factura.cantidad }}
+          </div>
+
+        </div>
+
+        <div class="col-6">
+
+          <span class="detalle-label">
+            Estado financiero
+          </span>
+
+          <div class="detalle-valor">
+            {{ etiquetaEstado(data.pedido.factura.estado) }}
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- COMPRA ASOCIADA -->
+
+    <section class="detalle-seccion">
+
+      <h6 class="detalle-titulo">
+        <i class="feather icon-package"></i>
+        Compra asociada
+      </h6>
+
+      @if (data.compra; as compra) {
+
+        <div class="row g-3">
+
+          <div class="col-6">
+
+            <span class="detalle-label">
+              ID compra
+            </span>
+
+            <div class="detalle-valor">
+              {{ compra.alegraId }}
+            </div>
+
+          </div>
+
+          <div class="col-6">
+
+            <span class="detalle-label">
+              Factura de compra
+            </span>
+
+            <div class="detalle-valor">
+              {{ compra.factura.numero }}
+            </div>
+
+          </div>
+
+          <div class="col-12">
+
+            <span class="detalle-label">
+              Proveedor
+            </span>
+
+            <div class="detalle-valor">
+              {{ compra.factura.proveedorNombre }}
+            </div>
+
+          </div>
+
+          <div class="col-6">
+
+            <span class="detalle-label">
+              Modalidad
+            </span>
+
+            <div class="detalle-valor">
+              {{ etiquetaEstado(compra.modalidad) }}
+            </div>
+
+          </div>
+
+          <div class="col-6">
+
+            <span class="detalle-label">
+              Estado de adquisición
+            </span>
+
+            <div class="detalle-valor">
+              {{ etiquetaEstado(compra.estadoAdquisicion) }}
+            </div>
+
+          </div>
+
+          <div class="col-12">
+
+            <span class="detalle-label">
+              Producto comprado
+            </span>
+
+            <div class="detalle-valor">
+              {{ compra.factura.productoNombre }}
+            </div>
+
+          </div>
+
+        </div>
+
+      } @else if (data.estadoCompra === 'SIN_ASOCIAR') {
+
+        <div class="alert alert-secondary mb-0">
+
+          Este pedido todavía no tiene una compra asociada.
+
+        </div>
+
+      } @else {
+
+        <div class="alert alert-warning mb-0">
+
+          {{ data.advertenciaCompra }}
+
+        </div>
+
+        <small class="text-muted">
+
+          Compra asociada: {{ data.pedido.compraId }}
+
+        </small>
+
+      }
+
+    </section>
+
+
+    <!-- INFORMACION FINANCIERA -->
+
+    <section class="detalle-seccion detalle-financiero">
+
+      <h6 class="detalle-titulo">
+        <i class="feather icon-credit-card"></i>
+        Información financiera
+      </h6>
+
+      <h6 class="detalle-subtitulo">
+        Factura de venta
+      </h6>
+
+      @if (resumenVenta; as venta) {
+
+        <div class="row g-2 mb-3">
+
+          <div class="col-4">
+            <div class="financiero-item">
+              <span class="detalle-label">Valor venta</span>
+              <div class="financiero-valor">
+                {{ venta.total | currency:'COP':'$':'1.0-2' }}
+              </div>
+            </div>
+          </div>
+
+          <div class="col-4">
+            <div class="financiero-item">
+              <span class="detalle-label">Total abonado</span>
+              <div class="financiero-valor text-success">
+                {{ venta.totalPagado | currency:'COP':'$':'1.0-2' }}
+              </div>
+            </div>
+          </div>
+
+          <div class="col-4">
+            <div class="financiero-item">
+              <span class="detalle-label">Saldo cliente</span>
+              <div
+                class="financiero-valor"
+                [class.text-danger]="venta.saldo > 0">
+                {{ venta.saldo | currency:'COP':'$':'1.0-2' }}
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <ng-container
+          *ngTemplateOutlet="
+            historialPagos;
+            context: {
+              $implicit: data.pedido,
+              resumen: venta,
+              titulo: 'Historial de pagos de venta'
+            }
+          ">
+        </ng-container>
+
+      }
+
+      <hr>
+
+      <h6 class="detalle-subtitulo">
+        Factura de compra
+      </h6>
+
+      @if (resumenCompra; as compra) {
+
+        <div class="row g-2 mb-3">
+
+          <div class="col-4">
+            <div class="financiero-item">
+              <span class="detalle-label">Valor compra</span>
+              <div class="financiero-valor">
+                {{ compra.total | currency:'COP':'$':'1.0-2' }}
+              </div>
+            </div>
+          </div>
+
+          <div class="col-4">
+            <div class="financiero-item">
+              <span class="detalle-label">Total pagado</span>
+              <div class="financiero-valor text-success">
+                {{ compra.totalPagado | currency:'COP':'$':'1.0-2' }}
+              </div>
+            </div>
+          </div>
+
+          <div class="col-4">
+            <div class="financiero-item">
+              <span class="detalle-label">Saldo proveedor</span>
+              <div
+                class="financiero-valor"
+                [class.text-danger]="compra.saldo > 0">
+                {{ compra.saldo | currency:'COP':'$':'1.0-2' }}
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        @if (data.compra; as compraAsociada) {
+
+          <ng-container
+            *ngTemplateOutlet="
+              historialPagos;
+              context: {
+                $implicit: compraAsociada,
+                resumen: compra,
+                titulo: 'Historial de pagos de compra'
+              }
+            ">
+          </ng-container>
+
+        }
+
+      } @else {
+
+        <p class="text-muted">
+          Información financiera de compra no disponible.
+        </p>
+
+      }
+
+      <hr>
+
+      <h6 class="detalle-subtitulo">
+        Rentabilidad estimada
+      </h6>
+
+      @if (utilidadBruta !== null) {
+
+        <div class="row g-2">
+
+          <div class="col-6">
+
+            <div class="financiero-item">
+
+              <span class="detalle-label">
+                Utilidad bruta estimada
+              </span>
+
+              <div
+                class="financiero-valor"
+                [class.text-success]="utilidadBruta > 0"
+                [class.text-danger]="utilidadBruta < 0">
+
+                {{ utilidadBruta | currency:'COP':'$':'1.0-2' }}
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <div class="col-6">
+
+            <div class="financiero-item">
+
+              <span class="detalle-label">
+                Margen bruto estimado
+              </span>
+
+              <div class="financiero-valor">
+
+                @if (margenBruto !== null) {
+
+                  {{ margenBruto | number:'1.2-2' }}%
+
+                } @else {
+
+                  No disponible
+
+                }
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <small class="text-muted d-block mt-2">
+          No incluye gastos logísticos, comisiones
+          ni otros costos operativos.
+        </small>
+
+      } @else {
+
+        <p class="text-muted mb-0">
+          No hay información suficiente o aplicable
+          para calcular la rentabilidad.
+        </p>
+
+      }
+
+    </section>
+
+    <ng-template
+      #historialPagos
+      let-entidad
+      let-resumen="resumen"
+      let-titulo="titulo">
+
+      <h6 class="detalle-subtitulo mt-3">
+        {{ titulo }}
+      </h6>
+
+      @if (entidad.pagos.length > 0) {
+
+        <div class="table-responsive">
+
+          <table class="table table-sm tabla-pagos">
+
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Método</th>
+                <th>Estado</th>
+                <th class="text-end">Valor aplicado</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              @for (pago of entidad.pagos; track $index) {
+
+                <tr>
+
+                  <td>
+                    {{ pago.fecha | date:'dd/MM/yyyy' }}
+                  </td>
+
+                  <td>
+                    {{ etiquetaMetodoPago(pago.metodoPago) }}
+                  </td>
+
+                  <td>
+
+                    @if (pago.contabilizado) {
+
+                      <span class="text-success">
+                        Contabilizado
+                      </span>
+
+                    } @else {
+
+                      <span class="text-muted">
+                        No contabilizado
+                      </span>
+
+                    }
+
+                  </td>
+
+                  <td class="text-end">
+                    {{ pago.valorAplicado | currency:'COP':'$':'1.0-2' }}
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      } @else {
+
+        <p class="text-muted mb-2">
+          No hay detalle de pagos registrado.
+        </p>
+
+      }
+
+      <div class="d-flex justify-content-between mb-2">
+
+        <small class="text-muted">
+          Total registrado en historial
+        </small>
+
+        <strong>
+          {{ resumen.totalPagosRegistrados | currency:'COP':'$':'1.0-2' }}
+        </strong>
+
+      </div>
+
+      @if (
+        !resumen.historialCompleto ||
+        resumen.diferenciaHistorial !== 0
+      ) {
+
+        <div class="alert alert-warning alerta-financiera mb-2">
+
+          <strong>
+            <i class="feather icon-alert-triangle"></i>
+            Historial de pagos por verificar
+          </strong>
+
+          @if (resumen.diferenciaHistorial > 0) {
+
+            <div class="mt-1">
+              Valor pagado sin detalle registrado:
+              <strong>
+                {{ resumen.diferenciaHistorial | currency:'COP':'$':'1.0-2' }}
+              </strong>
+            </div>
+
+          } @else if (resumen.diferenciaHistorial < 0) {
+
+            <div class="mt-1">
+              El historial supera el total pagado
+              informado en la factura.
+            </div>
+
+            <div>
+              Diferencia:
+              {{ resumen.diferenciaHistorial | currency:'COP':'$':'1.0-2' }}
+            </div>
+
+          } @else {
+
+            <div class="mt-1">
+              El backend no confirma que el historial
+              esté completo.
+            </div>
+
+          }
+
+          <small class="d-block mt-1">
+            Los saldos corresponden a la factura,
+            no a la suma del historial disponible.
+          </small>
+
+        </div>
+
+      }
+
+    </ng-template>
+
+
+
+    <!-- SEGUIMIENTO LOGISTICO -->
+
+    <section class="detalle-seccion detalle-logistica">
+
+      <h6 class="detalle-titulo">
+        <i class="feather icon-truck"></i>
+        Seguimiento logístico
+      </h6>
+
+      @if (seguimientoActual; as seguimiento) {
+
+        <div class="logistica-estado">
+
+          <span class="detalle-label">
+            Estado actual
+          </span>
+
+          <h5 class="mb-2">
+            {{
+              estadoLogisticoActual?.nombre ??
+              etiquetaEstado(seguimiento.estado)
+            }}
+          </h5>
+
+          @if (progresoLogistico !== null) {
+
+            <div class="d-flex justify-content-between mb-2">
+              <small>Progreso logístico</small>
+              <strong>{{ progresoLogistico }}%</strong>
+            </div>
+
+            <div
+              class="progress logistica-progreso"
+              role="progressbar"
+              aria-label="Progreso logístico"
+              [attr.aria-valuenow]="progresoLogistico"
+              aria-valuemin="0"
+              aria-valuemax="100">
+
+              <div
+                class="progress-bar"
+                [style.width.%]="progresoLogistico">
+              </div>
+
+            </div>
+
+            <small class="text-muted d-block mt-2">
+              Representa etapas del proceso,
+              no tiempo estimado de entrega.
+            </small>
+
+          }
+
+          @if (seguimiento.estado === 'NOVEDAD') {
+            <div class="alert alert-warning mt-3 mb-0">
+              El pedido presenta una novedad logística.
+            </div>
+          }
+
+          @if (seguimiento.estado === 'CANCELADO') {
+            <div class="alert alert-danger mt-3 mb-0">
+              El proceso logístico está cancelado.
+            </div>
+          }
+
+          @if (seguimiento.observaciones) {
+
+            <div class="mt-3">
+              <span class="detalle-label">
+                Observaciones
+              </span>
+
+              <div>
+                {{ seguimiento.observaciones }}
+              </div>
+            </div>
+
+          }
+
+          <small class="text-muted d-block mt-2">
+
+            Última actualización:
+
+            {{
+              (convertirFecha(seguimiento.actualizadoEn)
+              | date:'dd/MM/yyyy hh:mm a') ??
+              'No disponible'
+            }}
+
+          </small>
+
+          <small class="text-muted d-block">
+
+            Fuente:
+            {{ data.compra ? 'Compra asociada' : 'Pedido' }}
+
+          </small>
+
+          @if (
+            data.pedido.compraId &&
+            !data.compra
+          ) {
+
+            <div class="alert alert-warning mt-2 mb-0">
+              Se muestra el estado registrado del pedido.
+              No fue posible verificar la compra asociada.
+            </div>
+
+          }
+
+        </div>
+
+      }
+
+      @if (cargandoLogistica) {
+
+        <div class="text-center py-4">
+
+          <div
+            class="spinner-border spinner-border-sm"
+            role="status">
+          </div>
+
+          <span class="ms-2 text-muted">
+            Consultando información logística...
+          </span>
+
+        </div>
+
+      } @else if (errorLogistica) {
+
+        <div class="alert alert-warning mt-3">
+          {{ errorLogistica }}
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-primary"
+          (click)="cargarLogistica()">
+          Reintentar seguimiento
+        </button>
+
+      } @else {
+
+        @if (logistica; as log) {
+
+        @if (log.estados.advertencia) {
+
+          <div class="alert alert-warning mt-3">
+            {{ log.estados.advertencia }}
+          </div>
+
+        }
+
+        <h6 class="detalle-subtitulo mt-4">
+          Información de transporte
+        </h6>
+
+        @if (log.consolidado.data; as consolidado) {
+
+          <div class="row g-3">
+
+            <div class="col-md-6">
+              <span class="detalle-label">
+                Consolidado
+              </span>
+              <div class="detalle-valor">
+                {{ consolidado.id }}
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <span class="detalle-label">
+                Transportadora
+              </span>
+              <div class="detalle-valor">
+                {{
+                  consolidado.transportista === 'LOGISTICS_CARGO'
+                    ? 'Logistics Cargo'
+                    : consolidado.transportista
+                }}
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <span class="detalle-label">
+                Guía de transporte
+              </span>
+              <div class="detalle-valor">
+                {{ consolidado.guia || 'No disponible' }}
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <span class="detalle-label">
+                Estado del consolidado
+              </span>
+              <div class="detalle-valor">
+                {{ etiquetaEstado(consolidado.estado) }}
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <span class="detalle-label">
+                Última sincronización
+              </span>
+              <div>
+                {{
+                  (convertirFecha(consolidado.ultimaSincronizacion)
+                  | date:'dd/MM/yyyy hh:mm a') ??
+                  'No disponible'
+                }}
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <span class="detalle-label">
+                Recepción del consolidado
+              </span>
+              <div>
+                {{
+                  consolidado.recepcionConfirmada
+                    ? 'Confirmada'
+                    : 'Pendiente'
+                }}
+              </div>
+            </div>
+
+          </div>
+
+        } @else if (log.consolidado.estado === 'NO_APLICA') {
+
+          <p class="text-muted">
+            No tiene un consolidado asociado.
+          </p>
+
+        } @else {
+
+          <div class="alert alert-warning">
+            {{ log.consolidado.advertencia }}
+          </div>
+
+        }
+
+        <hr>
+
+        <ng-container
+          *ngTemplateOutlet="
+            historialLogistico;
+            context: {
+              $implicit: log.historialPedido,
+              titulo: 'Historial del pedido'
+            }
+          ">
+        </ng-container>
+
+        <hr>
+
+        <ng-container
+          *ngTemplateOutlet="
+            historialLogistico;
+            context: {
+              $implicit: log.historialCompra,
+              titulo: 'Historial de la compra'
+            }
+          ">
+        </ng-container>
+
+        @if (
+          log.estados.estado === 'ERROR' ||
+          log.historialPedido.estado === 'ERROR' ||
+          log.historialCompra.estado === 'ERROR' ||
+          log.consolidado.estado === 'ERROR'
+        ) {
+
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary mt-3"
+            (click)="cargarLogistica()">
+
+            Reintentar consultas logísticas
+
+          </button>
+
+        }
+
+        }
+
+      }
+
+    </section>
+
+    <ng-template
+      #historialLogistico
+      let-consulta
+      let-titulo="titulo">
+
+      <h6 class="detalle-subtitulo">
+        {{ titulo }}
+      </h6>
+
+      @if (consulta.estado === 'ERROR') {
+
+        <div class="alert alert-warning">
+          {{ consulta.advertencia }}
+        </div>
+
+      } @else if (consulta.estado === 'NO_APLICA') {
+
+        <p class="text-muted mb-0">
+          No aplica para este pedido.
+        </p>
+
+      } @else if (consulta.data?.length > 0) {
+
+        <div class="logistica-timeline">
+
+          @for (evento of consulta.data; track $index) {
+
+            <div class="logistica-evento">
+
+              <div class="logistica-evento-punto"></div>
+
+              <div class="logistica-evento-contenido">
+
+                <strong>
+                  {{ etiquetaEstado(evento.estadoNuevo) }}
+                </strong>
+
+                <small class="text-muted d-block">
+                  {{
+                    (convertirFecha(evento.fecha)
+                    | date:'dd/MM/yyyy hh:mm a') ??
+                    'Fecha no disponible'
+                  }}
+                </small>
+
+                <small class="d-block">
+                  Estado anterior:
+                  {{ etiquetaEstado(evento.estadoAnterior) }}
+                </small>
+
+                <small class="text-muted d-block">
+
+                  {{
+                    evento.actualizacionAutomatica
+                      ? 'Actualización automática'
+                      : 'Actualización manual'
+                  }}
+
+                </small>
+
+                @if (evento.observaciones) {
+
+                  <div class="mt-2">
+                    {{ evento.observaciones }}
+                  </div>
+
+                }
+
+              </div>
+
+            </div>
+
+          }
+
+        </div>
+
+        @if (consulta.data.length >= 100) {
+
+          <small class="text-muted">
+            Se alcanzó el límite de 100 movimientos.
+            Pueden existir registros anteriores.
+          </small>
+
+        }
+
+      } @else {
+
+        <p class="text-muted mb-0">
+          No hay movimientos históricos registrados.
+        </p>
+
+      }
+
+    </ng-template>
+
+
+    }
+
+  }
+
+</div>
+
+<div class="modal-footer">
+
+  <button
+    type="button"
+    class="btn btn-secondary"
+    (click)="cerrar()">
+
+    Cerrar
+
+  </button>
+
+</div>

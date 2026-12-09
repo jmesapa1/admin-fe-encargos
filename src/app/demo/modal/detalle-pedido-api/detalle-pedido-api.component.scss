@@ -1,0 +1,161 @@
+:host {
+  display: block;
+}
+
+.detalle-seccion {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--bs-border-color, #e5e7eb);
+  border-radius: 8px;
+}
+
+.detalle-seccion:last-child {
+  margin-bottom: 0;
+}
+
+.detalle-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.detalle-titulo i {
+  font-size: 16px;
+}
+
+.detalle-label {
+  display: block;
+  font-size: 11px;
+  color: var(--bs-secondary-color, #6c757d);
+  margin-bottom: 4px;
+}
+
+.detalle-valor {
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.detalle-producto {
+  padding: 12px;
+  border-radius: 6px;
+  background-color: var(--bs-tertiary-bg, #f8f9fa);
+}
+
+.detalle-producto .detalle-valor {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.detalle-subtitulo {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.financiero-item {
+  padding: 12px 8px;
+  height: 100%;
+  background: var(--bs-tertiary-bg, #f8f9fa);
+  border: 1px solid var(--bs-border-color, #e5e7eb);
+  border-radius: 6px;
+}
+
+.financiero-valor {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tabla-pagos {
+  font-size: 11px;
+}
+
+.tabla-pagos th {
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.tabla-pagos td {
+  vertical-align: middle;
+}
+
+.alerta-financiera {
+  font-size: 12px;
+  padding: 10px;
+}
+
+@media (max-width: 576px) {
+  .financiero-valor {
+    font-size: 12px;
+  }
+
+  .financiero-item {
+    padding: 8px 5px;
+  }
+}
+
+/* SEGUIMIENTO LOGISTICO */
+
+.logistica-estado {
+  background: rgba(184, 149, 73, 0.06);
+  border: 1px solid rgba(184, 149, 73, 0.25);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.logistica-progreso {
+  height: 9px;
+  border-radius: 10px;
+  overflow: hidden;
+
+  .progress-bar {
+    background: linear-gradient(
+      90deg,
+      #927037,
+      #c8a65e
+    );
+    border-radius: 10px;
+    transition: width 0.3s ease;
+  }
+}
+
+.logistica-timeline {
+  padding: 8px 0 0 8px;
+}
+
+.logistica-evento {
+  position: relative;
+  border-left: 2px solid rgba(184, 149, 73, 0.3);
+  padding: 0 0 22px 22px;
+
+  &:last-child {
+    padding-bottom: 8px;
+    border-left-color: transparent;
+  }
+}
+
+.logistica-evento-punto {
+  position: absolute;
+  left: -7px;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #b89549;
+  box-shadow: 0 0 0 4px rgba(184, 149, 73, 0.12);
+}
+
+.logistica-evento-contenido {
+  overflow-wrap: anywhere;
+
+  strong {
+    font-size: 0.9rem;
+  }
+
+  small {
+    margin-top: 3px;
+  }
+}

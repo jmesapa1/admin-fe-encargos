@@ -37,6 +37,7 @@ import { PedidosService } from 'src/app/services/pedidos/pedidos.service';
 import { SharedModule } from 'src/app/theme/shared/shared.module';
 import { NgbDatepickerModule, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { DetallePedidoComponent } from '../modal/detalle-pedido/detalle-pedido.component';
+import { DetallePedidoApiComponent } from '../modal/detalle-pedido-api/detalle-pedido-api.component';
 import { PagoFacturaComponent } from '../modal/pago-factura/pago-factura.component';
 import { GenerarFacturaCompraComponent } from '../modal/generar-factura-compra/generar-factura-compra.component';
 import { PagoCompraComponent } from '../modal/pago-compra/pago-compra.component';
@@ -519,6 +520,30 @@ private readonly pedidosMonitor =
   generarFacturaCompra(pedido: any) {
     const modal = this.modalService.open(GenerarFacturaCompraComponent, { ariaLabelledBy: 'modal-basic-title' })
     modal.componentInstance.pedido = pedido
+  }
+
+  verDetallePedidoMonitor(pedidoId: string): void {
+
+    if (!pedidoId?.trim()) {
+      return;
+    }
+
+    const modal = this.modalService.open(
+      DetallePedidoApiComponent,
+      {
+        size: 'xl',
+        centered: true,
+        scrollable: true,
+        backdrop: 'static',
+        ariaLabelledBy: 'detalle-pedido-api-title'
+      }
+    );
+
+    const componente: DetallePedidoApiComponent =
+      modal.componentInstance;
+
+    componente.pedidoId = pedidoId;
+
   }
 
   verDetallePedido(pedido: any) {

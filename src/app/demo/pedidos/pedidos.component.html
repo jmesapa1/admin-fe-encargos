@@ -625,7 +625,18 @@
 
         <!-- ID -->
         <td style="font-size: 10px;">
-          {{ fila.id }}
+
+          <button
+            type="button"
+            class="btn btn-link p-0 fw-bold"
+            style="font-size: inherit;"
+            [attr.aria-label]="'Ver detalle del pedido ' + fila.id"
+            (click)="verDetallePedidoMonitor(fila.id)">
+
+            {{ fila.id }}
+
+          </button>
+
         </td>
 
         <!-- Cliente -->
