@@ -1,0 +1,134 @@
+:host {
+  display: block;
+}
+
+.modal-body {
+  padding: 1.5rem;
+}
+
+.resumen-financiero {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f8f9fa;
+
+  small {
+    display: block;
+    font-size: 11px;
+    color: #6b7280;
+    margin-bottom: 5px;
+  }
+
+  strong {
+    display: block;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.titulo-seccion {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 20px;
+  margin-bottom: 10px;
+}
+
+.metodos-pago {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.metodo-pago {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 12px 22px;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  background: #fff;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 500;
+  transition: border-color .15s, background .15s;
+
+  img {
+    max-height: 32px;
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  &:last-child {
+    grid-column: 1 / -1;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: #198754;
+  }
+
+  &.seleccionado {
+    border-color: #198754;
+    box-shadow: inset 0 0 0 1px #198754;
+    background: #f0fdf4;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .75;
+  }
+}
+
+.indicador-seleccion {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  color: #198754;
+}
+
+.campo-moneda {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.resumen-abono {
+  padding: 15px;
+  border-radius: 10px;
+  background: #f8f9fa;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .saldo-restante {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #e5e7eb;
+
+    strong {
+      color: #198754;
+      font-size: 21px;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .modal-body {
+    padding: 1rem;
+  }
+
+  .resumen-financiero {
+    strong {
+      font-size: 13px;
+    }
+  }
+}

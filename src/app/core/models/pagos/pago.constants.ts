@@ -46,3 +46,48 @@ export function esMetodoPagoCliente(
     )
   );
 }
+
+
+/**
+ * Representacion visual de los metodos comerciales.
+ * No modifica la clasificacion financiera.
+ */
+export interface LogoMetodoPago {
+  src: string;
+  alt: string;
+  ancho: number;
+}
+
+export const LOGOS_METODOS_PAGO:
+  Partial<Record<MetodoPago, LogoMetodoPago>> = {
+    TRANSFERENCIA: {
+      src: 'assets/images/Logo-transferencia.png',
+      alt: 'Transferencia bancaria',
+      ancho: 90
+    },
+    EFECTIVO: {
+      src: 'assets/images/efectivo.png',
+      alt: 'Efectivo',
+      ancho: 50
+    },
+    ADDI: {
+      src: 'assets/images/addi-logo.png',
+      alt: 'Addi',
+      ancho: 70
+    },
+    SISTECREDITO: {
+      src: 'assets/images/sistecredito-logo.png',
+      alt: 'Sistecredito',
+      ancho: 90
+    }
+  };
+
+export function obtenerLogoMetodoPago(
+  metodo: string | null | undefined
+): LogoMetodoPago | null {
+  if (!esMetodoPagoCliente(metodo)) {
+    return null;
+  }
+
+  return LOGOS_METODOS_PAGO[metodo] ?? null;
+}

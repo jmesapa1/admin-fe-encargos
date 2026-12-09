@@ -82,3 +82,22 @@ export interface EstadoSeguimientoHttp {
 
 export type EstadosSeguimientoHttpResponse =
   ApiSuccessResponse<EstadoSeguimientoHttp[]>;
+
+
+/**
+ * Resultado del registro de un abono de venta.
+ */
+export interface RegistrarAbonoHttpResult {
+  pedidoId: string;
+  pagoId: string;
+  valorPagado: number;
+  saldoAnterior: number;
+  saldoActual: number;
+  simulado: boolean;
+  pago: PagoHttp;
+  pedido: PedidoHttp;
+  mensaje: string;
+}
+
+export type RegistrarAbonoHttpResponse =
+  ApiSuccessResponse<RegistrarAbonoHttpResult>;

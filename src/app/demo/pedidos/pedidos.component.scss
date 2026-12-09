@@ -111,3 +111,132 @@ select{
 .cliente-pedidos-completos {
   color: #0F766E;
 }
+
+
+/* Presentacion de productos del monitor */
+
+.producto-monitor {
+  text-align: left !important;
+  line-height: 1.5;
+
+  small {
+    display: inline-block;
+    margin-bottom: 2px;
+    font-size: 9px;
+  }
+}
+
+.producto-talla {
+  font-weight: 700;
+}
+
+/* Accion financiera del monitor */
+
+.btn-abonar-monitor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  background-color: #ffffff !important;
+  color: #15803d !important;
+  border: 1px solid #15803d !important;
+  border-radius: 6px;
+
+  padding: 7px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+
+  i {
+    font-size: 13px;
+    margin: 0;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: #f0fdf4 !important;
+    border-color: #166534 !important;
+    color: #166534 !important;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #15803d;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: .5;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+}
+
+
+/* Identificacion visual de pedidos sin asociar */
+
+.pedido-sin-asociar > td:first-child {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 0;
+    width: 4px;
+    border-radius: 3px;
+    background-color: #f59e0b;
+    pointer-events: none;
+  }
+}
+
+.asociacion-monitor {
+  display: block;
+  margin-top: 5px;
+}
+
+.badge-sin-asociar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+
+  padding: 3px 6px;
+  border: 1px solid #fcd38d;
+  border-radius: 4px;
+
+  background-color: #fff4df;
+  color: #92400e;
+
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+
+  i {
+    font-size: 10px;
+  }
+}
+
+.filtro-estado.filtro-sin-asociar {
+  --estado-color: #f59e0b !important;
+  --estado-suave: #fff4df !important;
+  --estado-texto: #451a03 !important;
+
+  color: #92400e;
+  gap: 4px;
+
+  &:hover,
+  &.filtro-estado-activo {
+    color: #451a03;
+  }
+}
+
+.contador-filtro {
+  margin-left: 3px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

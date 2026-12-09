@@ -318,6 +318,9 @@
       <button
         type="button"
         class="filtro-estado"
+        [class.filtro-sin-asociar]="
+          filtro.valor === 'SIN_ASOCIAR'
+        "
         [class.filtro-estado-activo]="
           filtrosMonitor.estado === filtro.valor
         "
@@ -329,7 +332,21 @@
         "
         (click)="cambiarEstadoMonitor(filtro.valor)">
 
+        @if (filtro.valor === 'SIN_ASOCIAR') {
+          <i class="feather icon-link-2" aria-hidden="true"></i>
+        }
+
         {{ filtro.nombre }}
+
+        @if (filtro.valor === 'TODOS') {
+          <span class="contador-filtro">
+            ({{ filasMonitor.length }})
+          </span>
+        } @else if (filtro.valor === 'SIN_ASOCIAR') {
+          <span class="contador-filtro">
+            ({{ totalPedidosSinAsociar }})
+          </span>
+        }
 
       </button>
 
@@ -626,7 +643,10 @@
 
     @for (fila of resultadoTabla.filas; track fila.id) {
 
-      <tr>
+      <tr
+        [class.pedido-sin-asociar]="
+          fila.estadoRelacionCompra === 'SIN_ASOCIAR'
+        ">
 
         <!-- ID -->
         <td style="font-size: 10px;">
@@ -641,6 +661,23 @@
             {{ fila.id }}
 
           </button>
+
+          @if (fila.estadoRelacionCompra === 'SIN_ASOCIAR') {
+            <div class="asociacion-monitor">
+              <span
+                class="badge-sin-asociar"
+                title="Pedido sin compra asociada">
+
+                <i
+                  class="feather icon-link-2"
+                  aria-hidden="true">
+                </i>
+
+                Sin asociar
+
+              </span>
+            </div>
+          }
 
         </td>
 
@@ -671,7 +708,7 @@
         </td>
 
         <!-- Producto -->
-        <td class="text-center">
+        <td class="producto-monitor">
           @if (fila.proveedorNombre) {
             <small>
               {{ fila.proveedorNombre }}
@@ -679,7 +716,9 @@
             <br>
           }
 
-          {{ fila.producto }}
+          {{ nombreProductoMonitor(fila.producto) }}@if (tallaProductoMonitor(fila.producto); as talla) {
+            / <strong class="producto-talla">{{ talla }}</strong>
+          }
         </td>
 
         <!-- Fecha -->
@@ -710,23 +749,21 @@
         <td>
           @for (pago of fila.pedido.pagos; track pago.alegraId) {
 
-            <div class="mb-1">
+            <div class="mb-1 d-flex align-items-center"
+                 style="gap: 8px;">
 
-              @if (pago.metodoPago === 'ADDI') {
+              @if (logoMetodoPago(pago.metodoPago); as logo) {
                 <img
-                  src="assets/images/addi-logo.png"
-                  style="max-width: 70px;"
-                  alt="Addi">
-              } @else if (pago.metodoPago === 'SISTECREDITO') {
-                <img
-                  src="assets/images/sistecredito-logo.png"
-                  style="max-width: 90px;"
-                  alt="Sistecredito">
+                  [src]="logo.src"
+                  [alt]="logo.alt"
+                  [title]="logo.alt"
+                  [style.max-width.px]="logo.ancho"
+                  style="height: auto; max-height: 32px; object-fit: contain;">
               } @else {
                 <small>{{ pago.metodoPago }}</small>
               }
 
-              <b>${{ pago.valorAplicado | number }}</b>
+              <b style="white-space: nowrap;">${{ pago.valorAplicado | number }}</b>
 
             </div>
 
@@ -808,9 +845,46 @@
 
         <!-- Acciones -->
         <td>
-          <small class="text-muted">
-            Pendiente de integración
-          </small>
+          @if (
+            pagosPendientesVerificacion.has(fila.pedido.alegraId)
+          ) {
+
+            <small class="text-danger fw-bold">
+              Verificar pago
+            </small>
+
+          } @else if (
+            fila.pedido.factura.estado === 'open' &&
+            fila.pedido.factura.saldo > 0
+          ) {
+
+            <button
+              type="button"
+              class="btn btn-sm btn-abonar-monitor"
+              title="Registrar abono"
+              [disabled]="!puedeAbonarMonitor(fila.pedido)"
+              (click)="registrarAbonoMonitor(fila.pedido); $event.stopPropagation()">
+
+              <i class="feather icon-credit-card" aria-hidden="true"></i>
+              Abonar
+
+            </button>
+
+          } @else if (
+            fila.pedido.factura.estado === 'closed' &&
+            fila.pedido.factura.saldo === 0
+          ) {
+
+            <small class="text-success">
+              <i class="fa fa-check me-1"></i>
+              Pagado
+            </small>
+
+          } @else {
+
+            <small class="text-muted">No disponible</small>
+
+          }
         </td>
 
       </tr>

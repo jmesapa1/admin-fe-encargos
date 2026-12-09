@@ -1,3 +1,4 @@
+import { obtenerLogoMetodoPago } from 'src/app/core/models/pagos/pago.constants';
 import {
   Component,
   Input,
@@ -85,6 +86,9 @@ import type {
   ]
 })
 export class DetallePedidoApiComponent implements OnInit {
+
+  readonly logoMetodoPago = obtenerLogoMetodoPago;
+
 
   @Input({ required: true })
   pedidoId!: string;

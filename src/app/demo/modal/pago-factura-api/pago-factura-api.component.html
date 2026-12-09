@@ -1,0 +1,224 @@
+<div class="modal-header">
+  <div>
+    <h4 class="modal-title" id="pago-factura-api-title">
+      Registrar abono
+    </h4>
+    <small class="text-muted">Pedido #{{ pedidoId }}</small>
+  </div>
+
+  <button
+    type="button"
+    class="btn-close"
+    aria-label="Cerrar"
+    [disabled]="envio.enviando"
+    (click)="cerrar()">
+  </button>
+</div>
+
+<div class="modal-body">
+
+  @if (cargando) {
+    <div class="text-center py-4" role="status">
+      Consultando pedido...
+    </div>
+  } @else if (errorCarga) {
+    <div class="alert alert-danger" role="alert">
+      {{ errorCarga }}
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      (click)="cargarPedido()">
+      Reintentar consulta
+    </button>
+  }
+
+  @if (pedido; as actual) {
+
+    <div class="mb-3">
+      <small class="text-muted">Cliente</small>
+      <div class="fw-bold">
+        {{ actual.factura.clienteNombre }}
+      </div>
+
+      <small class="text-muted d-block mt-2">Producto</small>
+      <div class="fw-bold">
+        {{ actual.factura.productoNombre }}
+      </div>
+    </div>
+
+    <div class="resumen-financiero">
+      <div>
+        <small>Valor venta</small>
+        <strong>${{ actual.factura.total | number:'1.0-0' }}</strong>
+      </div>
+
+      <div>
+        <small>Total abonado</small>
+        <strong>${{ actual.factura.totalPagado | number:'1.0-0' }}</strong>
+      </div>
+
+      <div>
+        <small>Saldo pendiente</small>
+        <strong class="text-danger">
+          ${{ saldo | number:'1.0-0' }}
+        </strong>
+      </div>
+    </div>
+
+    @if (!facturaDisponible) {
+      <div class="alert alert-warning mt-3">
+        Esta factura no se encuentra disponible para registrar abonos.
+      </div>
+    } @else {
+
+      <form
+        [formGroup]="formulario"
+        (ngSubmit)="registrarAbono()">
+
+        <fieldset [disabled]="envio.bloqueado">
+
+          <legend class="titulo-seccion">
+            Selecciona el método de pago
+          </legend>
+
+          <div class="metodos-pago">
+
+            @for (metodo of metodos; track metodo) {
+
+              <button
+                type="button"
+                class="metodo-pago"
+                [class.seleccionado]="
+                  formulario.controls.metodoPago.value === metodo
+                "
+                [attr.aria-pressed]="
+                  formulario.controls.metodoPago.value === metodo
+                "
+                [attr.aria-label]="nombresMetodos[metodo].nombre"
+                (click)="seleccionarMetodo(metodo)">
+
+                @if (logoMetodoPago(metodo); as logo) {
+                  <img
+                    [src]="logo.src"
+                    [alt]="logo.alt"
+                    [style.max-width.px]="logo.ancho">
+                } @else {
+                  <i class="feather icon-credit-card"></i>
+                  <span>{{ nombresMetodos[metodo].nombre }}</span>
+                }
+
+                @if (formulario.controls.metodoPago.value === metodo) {
+                  <i class="feather icon-check-circle indicador-seleccion"></i>
+                }
+
+              </button>
+
+            }
+
+          </div>
+
+          <label for="valor-abono-api" class="titulo-seccion">
+            Valor del abono
+          </label>
+
+          <div class="input-group">
+            <input
+              id="valor-abono-api"
+              type="text"
+              class="form-control campo-moneda"
+              currencyMask
+              [options]="opcionesMoneda"
+              formControlName="valorPago"
+              placeholder="$ 0"
+              autocomplete="off"
+              inputmode="numeric">
+
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              (click)="pagarSaldo()">
+              Pagar saldo
+            </button>
+          </div>
+
+          @if (valorPago > saldo) {
+            <small class="text-danger">
+              El abono no puede superar el saldo pendiente.
+            </small>
+          }
+
+          <div class="resumen-abono mt-3">
+
+            <div>
+              <span>Valor del abono</span>
+              <strong>
+                @if (valorValido) {
+                  ${{ valorPago | number:'1.0-0' }}
+                } @else {
+                  —
+                }
+              </strong>
+            </div>
+
+            <div class="saldo-restante">
+              <span>Saldo restante</span>
+              <strong>
+                @if (valorValido) {
+                  ${{ saldoRestante | number:'1.0-0' }}
+                } @else {
+                  —
+                }
+              </strong>
+            </div>
+
+          </div>
+
+        </fieldset>
+
+      </form>
+    }
+  }
+
+  @if (envio.enviando) {
+    <div class="alert alert-info mt-3" role="status">
+      Registrando abono. No cierres esta ventana.
+    </div>
+  }
+
+  @if (envio.error) {
+    <div class="alert alert-warning mt-3" role="alert">
+      {{ envio.error }}
+      <br>
+      No registres nuevamente este abono hasta verificar su estado.
+    </div>
+  }
+
+</div>
+
+<div class="modal-footer">
+
+  <button
+    type="button"
+    class="btn btn-outline-secondary"
+    [disabled]="envio.enviando"
+    (click)="cerrar()">
+    Cerrar
+  </button>
+
+  <button
+    type="button"
+    class="btn btn-success"
+    [disabled]="!puedeRegistrar"
+    (click)="registrarAbono()">
+
+    @if (envio.enviando) {
+      Procesando...
+    } @else {
+      Registrar abono
+    }
+
+  </button>
+
+</div>

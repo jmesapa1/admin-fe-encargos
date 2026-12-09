@@ -1,3 +1,16 @@
+import { PagoFacturaApiComponent } from
+  '../modal/pago-factura-api/pago-factura-api.component';
+
+import type {
+  PedidoHttp,
+  CompraHttp,
+  RegistrarAbonoHttpResult
+} from 'src/app/core/models/http/http.model';
+
+import { construirPedidosFila } from
+  './mappers/pedido-fila.mapper';
+
+import { obtenerLogoMetodoPago } from 'src/app/core/models/pagos/pago.constants';
 import {
   crearFiltrosIniciales,
   TAMANOS_PAGINA_PEDIDOS
@@ -60,6 +73,9 @@ const compare = (v1: string | number, v2: string | number) => (v1 < v2 ? -1 : v1
   styleUrls: ['./pedidos.component.scss']
 })
 export default class PedidosComponent {
+
+  readonly logoMetodoPago = obtenerLogoMetodoPago;
+
   @ViewChildren(NgbdSortableHeader)
   headers!: QueryList<NgbdSortableHeader>;
 
@@ -207,6 +223,22 @@ private readonly pedidosMonitor =
   }
 
   filasMonitor: PedidoFila[] = [];
+
+  get totalPedidosSinAsociar(): number {
+    return this.filasMonitor.filter(
+      fila => fila.estadoRelacionCompra === 'SIN_ASOCIAR'
+    ).length;
+  }
+
+
+  private pedidosHttpMonitor: PedidoHttp[] = [];
+  private comprasHttpMonitor: CompraHttp[] = [];
+
+  readonly pagosPendientesVerificacion = new Set<string>();
+
+  modalAbonoAbierto = false;
+  mensajeAbonoMonitor: string | null = null;
+
 
   filtrosMonitor: PedidosFiltros =
     crearFiltrosIniciales();
@@ -368,7 +400,7 @@ private readonly pedidosMonitor =
 
   cargarMonitor(): void {
 
-    if (this.cargandoMonitor) {
+    if (this.cargandoMonitor || this.modalAbonoAbierto) {
       return;
     }
 
@@ -378,7 +410,9 @@ private readonly pedidosMonitor =
 
     this.pedidosMonitor.cargarMonitor().subscribe({
 
-      next: ({ filas }) => {
+      next: ({ pedidos, compras, filas }) => {
+        this.pedidosHttpMonitor = pedidos;
+        this.comprasHttpMonitor = compras;
         this.filasMonitor = filas;
 
         this.actualizarTablaMonitor();
@@ -539,6 +573,150 @@ private readonly pedidosMonitor =
   generarFacturaCompra(pedido: any) {
     const modal = this.modalService.open(GenerarFacturaCompraComponent, { ariaLabelledBy: 'modal-basic-title' })
     modal.componentInstance.pedido = pedido
+  }
+
+
+
+  nombreProductoMonitor(producto: string): string {
+    const indice = producto.lastIndexOf('/');
+
+    if (indice < 0 || !producto.slice(indice + 1).trim()) {
+      return producto;
+    }
+
+    return producto.slice(0, indice).trimEnd();
+  }
+
+  tallaProductoMonitor(producto: string): string {
+    const indice = producto.lastIndexOf('/');
+
+    return indice < 0
+      ? ''
+      : producto.slice(indice + 1).trim();
+  }
+
+  puedeAbonarMonitor(pedido: PedidoHttp): boolean {
+    return (
+      pedido.factura.estado === 'open' &&
+      Number.isFinite(pedido.factura.saldo) &&
+      pedido.factura.saldo > 0 &&
+      !this.pagosPendientesVerificacion.has(pedido.alegraId) &&
+      !this.modalAbonoAbierto &&
+      !this.cargandoMonitor
+    );
+  }
+
+  registrarAbonoMonitor(pedido: PedidoHttp): void {
+
+    if (!this.puedeAbonarMonitor(pedido)) {
+      return;
+    }
+
+    const pedidoId = pedido.alegraId;
+
+    this.modalAbonoAbierto = true;
+    this.mensajeAbonoMonitor = null;
+
+    const modal = this.modalService.open(
+      PagoFacturaApiComponent,
+      {
+        size: 'lg',
+        centered: true,
+        scrollable: true,
+        backdrop: 'static',
+        keyboard: false,
+        ariaLabelledBy: 'pago-factura-api-title'
+      }
+    );
+
+    const componente: PagoFacturaApiComponent =
+      modal.componentInstance;
+
+    componente.pedidoId = pedidoId;
+
+    modal.result.then(
+      (resultado: RegistrarAbonoHttpResult) => {
+
+        this.modalAbonoAbierto = false;
+
+        if (
+          !resultado?.pagoId ||
+          resultado.pedidoId !== pedidoId ||
+          resultado.pedido?.alegraId !== pedidoId
+        ) {
+          this.marcarPagoPendienteVerificacion(pedidoId);
+          return;
+        }
+
+        try {
+          this.actualizarPedidoAbonadoMonitor(resultado.pedido);
+        } catch {
+          this.marcarPagoPendienteVerificacion(pedidoId);
+          return;
+        }
+
+        this.mensajeAbonoMonitor =
+          resultado.simulado
+            ? 'Abono simulado registrado correctamente.'
+            : 'Abono registrado correctamente.';
+
+        alert(this.mensajeAbonoMonitor);
+      },
+      (motivo: unknown) => {
+
+        this.modalAbonoAbierto = false;
+
+        if (motivo === 'PAGO_REQUIERE_VERIFICACION') {
+          this.marcarPagoPendienteVerificacion(pedidoId);
+        }
+      }
+    );
+  }
+
+  private marcarPagoPendienteVerificacion(
+    pedidoId: string
+  ): void {
+
+    this.pagosPendientesVerificacion.add(pedidoId);
+
+    this.mensajeAbonoMonitor =
+      'El pago del pedido #' + pedidoId +
+      ' requiere verificacion. No registres nuevamente el abono.';
+
+    alert(this.mensajeAbonoMonitor);
+  }
+
+  private actualizarPedidoAbonadoMonitor(
+    pedido: PedidoHttp
+  ): void {
+
+    const existe = this.pedidosHttpMonitor.some(
+      actual => actual.alegraId === pedido.alegraId
+    );
+
+    if (!existe) {
+      throw new Error('Pedido no encontrado en el monitor');
+    }
+
+    const pedidosActualizados = this.pedidosHttpMonitor.map(
+      actual => actual.alegraId === pedido.alegraId
+        ? pedido
+        : actual
+    );
+
+    const filasActualizadas = construirPedidosFila(
+      pedidosActualizados,
+      this.comprasHttpMonitor
+    );
+
+    const indicadoresActualizados =
+      calcularPedidosIndicadores(filasActualizadas);
+
+    this.pedidosHttpMonitor = pedidosActualizados;
+    this.filasMonitor = filasActualizadas;
+    this.indicadoresMonitor = indicadoresActualizados;
+
+    this.actualizarTablaMonitor();
   }
 
   verDetallePedidoMonitor(pedidoId: string): void {

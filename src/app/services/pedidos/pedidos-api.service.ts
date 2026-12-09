@@ -7,8 +7,13 @@ import { environment } from 'src/environments/environment';
 import type {
   PedidoHttp,
   PedidoHttpResponse,
-  PedidosHttpResponse
+  PedidosHttpResponse,
+  RegistrarAbonoHttpResponse
 } from 'src/app/core/models/http/http.model';
+
+import type {
+  RegistrarAbonoRequest
+} from 'src/app/core/models/pagos/pago-api.model';
 
 @Injectable({
   providedIn: 'root'
@@ -42,5 +47,22 @@ export class PedidosApiService {
       .pipe(
         map(response => response.data)
       );
+  }
+
+
+  /**
+   * Registra un abono parcial o total.
+   * No realizar reintentos automaticos de esta operacion.
+   */
+  registrarAbono(
+    id: string,
+    solicitud: RegistrarAbonoRequest
+  ): Observable<RegistrarAbonoHttpResponse> {
+
+    return this.http.post<RegistrarAbonoHttpResponse>(
+      `${this.url}/${encodeURIComponent(id)}/pagar`,
+      solicitud
+    );
+
   }
 }

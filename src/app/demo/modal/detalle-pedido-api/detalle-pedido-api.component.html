@@ -844,7 +844,16 @@
                   </td>
 
                   <td>
-                    {{ etiquetaMetodoPago(pago.metodoPago) }}
+                    @if (logoMetodoPago(pago.metodoPago); as logo) {
+                      <img
+                        [src]="logo.src"
+                        [alt]="logo.alt"
+                        [title]="logo.alt"
+                        [style.max-width.px]="logo.ancho"
+                        style="height: auto; max-height: 26px; object-fit: contain;">
+                    } @else {
+                      {{ etiquetaMetodoPago(pago.metodoPago) }}
+                    }
                   </td>
 
                   <td>
