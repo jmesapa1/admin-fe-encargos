@@ -1,0 +1,127 @@
+.contenedor-notificaciones {
+  position: fixed;
+  top: 85px;
+  right: 20px;
+  z-index: 11000;
+  width: 360px;
+  max-width: calc(100vw - 40px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.notificacion {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .12);
+  overflow: hidden;
+  pointer-events: auto;
+  animation: entrada .2s ease-out;
+
+  &.exito {
+    border-color: #bbdfc7;
+    --tono: #15803d;
+    --fondo: #dcfce7;
+  }
+
+  &.advertencia {
+    border-color: #fcd34d;
+    --tono: #92400e;
+    --fondo: #fef3c7;
+  }
+
+  &.error {
+    border-color: #fecaca;
+    --tono: #b91c1c;
+    --fondo: #fee2e2;
+  }
+}
+
+.contenido {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+}
+
+.icono {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--tono);
+  background: var(--fondo);
+  font-size: 21px;
+}
+
+.informacion {
+  flex: 1;
+  min-width: 0;
+
+  strong {
+    display: block;
+    color: var(--tono);
+    font-size: 14px;
+    margin-bottom: 5px;
+  }
+}
+
+.mensaje {
+  color: #475569;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.valor {
+  color: var(--tono);
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 5px;
+}
+
+.simulacion {
+  display: inline-block;
+  margin-top: 5px;
+  color: #64748b;
+  background: #f1f5f9;
+  border-radius: 5px;
+  padding: 3px 7px;
+}
+
+.btn-close {
+  flex-shrink: 0;
+  font-size: 10px;
+}
+
+.progreso {
+  height: 3px;
+  background: #22c55e;
+  transform-origin: left;
+  animation: progreso 5s linear forwards;
+}
+
+@keyframes progreso {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@keyframes entrada {
+  from {
+    opacity: 0;
+    transform: translateX(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notificacion, .progreso {
+    animation: none;
+  }
+}

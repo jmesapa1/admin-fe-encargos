@@ -1,3 +1,5 @@
+import { inject as injectNotificaciones } from '@angular/core';
+import { NotificacionesService } from 'src/app/core/notificaciones/notificaciones.service';
 import { PagoFacturaApiComponent } from
   '../modal/pago-factura-api/pago-factura-api.component';
 
@@ -73,6 +75,8 @@ const compare = (v1: string | number, v2: string | number) => (v1 < v2 ? -1 : v1
   styleUrls: ['./pedidos.component.scss']
 })
 export default class PedidosComponent {
+  private readonly notificaciones = injectNotificaciones(NotificacionesService);
+
 
   readonly logoMetodoPago = obtenerLogoMetodoPago;
 
@@ -660,7 +664,13 @@ private readonly pedidosMonitor =
             ? 'Abono simulado registrado correctamente.'
             : 'Abono registrado correctamente.';
 
-        alert(this.mensajeAbonoMonitor);
+        this.notificaciones.mostrar({
+          tipo: 'exito',
+          titulo: 'Abono registrado correctamente',
+          mensaje: 'Pedido #' + pedidoId,
+          valor: resultado.valorPagado,
+          simulado: resultado.simulado
+        });
       },
       (motivo: unknown) => {
 
@@ -683,7 +693,11 @@ private readonly pedidosMonitor =
       'El pago del pedido #' + pedidoId +
       ' requiere verificacion. No registres nuevamente el abono.';
 
-    alert(this.mensajeAbonoMonitor);
+    this.notificaciones.mostrar({
+      tipo: 'advertencia',
+      titulo: 'Pago requiere verificacion',
+      mensaje: this.mensajeAbonoMonitor
+    });
   }
 
   private actualizarPedidoAbonadoMonitor(

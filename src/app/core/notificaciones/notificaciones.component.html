@@ -1,0 +1,55 @@
+<div class="contenedor-notificaciones">
+
+  @for (n of servicio.notificaciones(); track n.id) {
+
+    <div
+      class="notificacion"
+      [class.exito]="n.tipo === 'exito'"
+      [class.advertencia]="n.tipo === 'advertencia'"
+      [class.error]="n.tipo === 'error'"
+      [attr.role]="n.tipo === 'exito' ? 'status' : 'alert'">
+
+      <div class="contenido">
+
+        <div class="icono">
+          <i class="feather"
+            [class.icon-check-circle]="n.tipo === 'exito'"
+            [class.icon-alert-triangle]="n.tipo !== 'exito'">
+          </i>
+        </div>
+
+        <div class="informacion">
+
+          <strong>{{ n.titulo }}</strong>
+
+          <div class="mensaje">{{ n.mensaje }}</div>
+
+          @if (n.valor !== undefined) {
+            <div class="valor">
+              ${{ n.valor | number:'1.0-0' }}
+            </div>
+          }
+
+          @if (n.simulado) {
+            <small class="simulacion">Simulacion local</small>
+          }
+
+        </div>
+
+        <button
+          type="button"
+          class="btn-close"
+          aria-label="Cerrar notificacion"
+          (click)="servicio.cerrar(n.id)">
+        </button>
+
+      </div>
+
+      @if (n.tipo === 'exito') {
+        <div class="progreso"></div>
+      }
+
+    </div>
+  }
+
+</div>

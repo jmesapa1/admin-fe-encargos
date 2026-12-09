@@ -1,3 +1,4 @@
+import { NotificacionesComponent } from './core/notificaciones/notificaciones.component';
 import { provideLedsFirebase } from './core/firebase/firebase.providers';
 // Angular Import
 import { NgModule } from '@angular/core';
@@ -61,6 +62,7 @@ const ngxUiLoaderConfig: NgxUiLoaderConfig = {
     NavGroupComponent,
   ],
   imports: [
+    NotificacionesComponent,
     BrowserModule,
     AppRoutingModule,
     SharedModule,

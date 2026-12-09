@@ -79,6 +79,11 @@ export const LOGOS_METODOS_PAGO:
       src: 'assets/images/sistecredito-logo.png',
       alt: 'Sistecredito',
       ancho: 90
+    },
+    TARJETA_CREDITO: {
+      src: 'assets/images/tarjeta-credito.jpg',
+      alt: 'Tarjeta de crédito',
+      ancho: 70
     }
   };
 
