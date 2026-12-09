@@ -100,8 +100,8 @@
 /* SEGUIMIENTO LOGISTICO */
 
 .logistica-estado {
-  background: rgba(184, 149, 73, 0.06);
-  border: 1px solid rgba(184, 149, 73, 0.25);
+  background: var(--estado-suave);
+  border: 1px solid var(--estado-borde);
   border-radius: 10px;
   padding: 16px;
 }
@@ -112,11 +112,7 @@
   overflow: hidden;
 
   .progress-bar {
-    background: linear-gradient(
-      90deg,
-      #927037,
-      #c8a65e
-    );
+    background: var(--estado-color);
     border-radius: 10px;
     transition: width 0.3s ease;
   }
@@ -128,7 +124,7 @@
 
 .logistica-evento {
   position: relative;
-  border-left: 2px solid rgba(184, 149, 73, 0.3);
+  border-left: 2px solid #e5e7eb;
   padding: 0 0 22px 22px;
 
   &:last-child {
@@ -144,8 +140,8 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #b89549;
-  box-shadow: 0 0 0 4px rgba(184, 149, 73, 0.12);
+  background: var(--estado-color);
+  box-shadow: 0 0 0 4px var(--estado-suave);
 }
 
 .logistica-evento-contenido {
@@ -158,4 +154,348 @@
   small {
     margin-top: 3px;
   }
+}
+
+/* Identidad visual de estados */
+
+.estado-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 9px;
+  border-radius: 5px;
+  background-color: var(--estado-color);
+  color: var(--estado-texto);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.estado-badge-principal {
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+.compra-sin-asociar {
+  padding: 12px;
+  border: 1px solid var(--bs-border-color, #e5e7eb);
+  border-radius: 6px;
+}
+
+
+/* Acordeones del detalle */
+
+.detalle-acordeon {
+  padding: 0;
+  overflow: hidden;
+}
+
+.detalle-acordeon-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 1rem;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.detalle-acordeon-header::-webkit-details-marker {
+  display: none;
+}
+
+.detalle-acordeon-header::marker {
+  content: '';
+}
+
+.detalle-acordeon-header:hover {
+  background: rgba(148, 163, 184, 0.06);
+}
+
+.detalle-acordeon-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.detalle-acordeon-estado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.acordeon-chevron {
+  font-size: 16px;
+  transition: transform 180ms ease;
+}
+
+.detalle-acordeon[open] > summary .acordeon-chevron {
+  transform: rotate(180deg);
+}
+
+.detalle-acordeon[open] > summary {
+  border-bottom: 1px solid var(--bs-border-color, #e5e7eb);
+}
+
+.detalle-acordeon-contenido {
+  padding: 1rem;
+}
+
+/* Pedidos pendientes del cliente */
+
+.contador-pedidos-pendientes {
+  min-width: 26px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #635323;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.tabla-pedidos-pendientes {
+  font-size: 12px;
+  margin-bottom: 12px;
+
+  th,
+  td {
+    vertical-align: middle;
+    padding: 10px 8px;
+  }
+
+  .pedido-actual > td {
+    background-color: rgba(184, 149, 73, 0.09);
+  }
+}
+
+/* Navegacion entre pedidos del cliente */
+
+.pedido-pendiente-link {
+  padding: 0;
+  font-size: inherit;
+  font-weight: 600;
+  color: #635323;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    color: #96753b;
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+}
+
+/* Fotografia original del producto */
+
+.producto-presentacion {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.producto-informacion {
+  min-width: 0;
+}
+
+.producto-fotografia {
+  min-width: 0;
+}
+
+.fotografia-contenedor,
+.fotografia-placeholder {
+  position: relative;
+  width: 100%;
+  height: 150px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.fotografia-original {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 5px;
+}
+
+.fotografia-oculta {
+  visibility: hidden;
+}
+
+.fotografia-cargando {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fotografia-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  background: #f8fafc;
+  color: #64748b;
+  text-align: center;
+
+  i {
+    font-size: 28px;
+  }
+
+  small {
+    font-size: 11px;
+  }
+
+  button {
+    font-size: 10px;
+  }
+}
+
+.fotografia-fuente {
+  display: block;
+  margin-top: 5px;
+  text-align: center;
+  font-size: 10px;
+  color: #64748b;
+}
+
+@media (max-width: 575.98px) {
+
+  .producto-presentacion {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .producto-fotografia {
+    width: 100%;
+    max-width: 220px;
+    margin: 0 auto;
+  }
+
+}
+
+
+/* Visor ampliado de fotografia */
+
+.fotografia-boton {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+
+  &:disabled {
+    cursor: wait;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #b89549;
+    outline-offset: -3px;
+  }
+}
+
+.fotografia-ampliar {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.8);
+  color: #fff;
+  font-size: 13px;
+}
+
+.visor-header {
+  padding: 16px 20px;
+
+  .modal-title {
+    font-size: 16px;
+  }
+}
+
+.visor-body {
+  padding: 0;
+  background: #f1f3f5;
+}
+
+.visor-area {
+  height: 65vh;
+  overflow: auto;
+  background: #fff;
+}
+
+.visor-lienzo {
+  min-width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.visor-imagen {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.visor-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.visor-controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.visor-porcentaje {
+  min-width: 55px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+@media (max-width: 575.98px) {
+
+  .visor-area {
+    height: 55vh;
+  }
+
+  .visor-footer {
+    justify-content: center;
+  }
+
+  .visor-controles {
+    justify-content: center;
+  }
+
 }

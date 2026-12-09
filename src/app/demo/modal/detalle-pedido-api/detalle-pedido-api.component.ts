@@ -3,6 +3,7 @@ import {
   Input,
   OnInit,
   DestroyRef,
+  TemplateRef,
   inject
 } from '@angular/core';
 
@@ -13,7 +14,8 @@ import {
 } from '@angular/common/http';
 
 import {
-  NgbActiveModal
+  NgbActiveModal,
+  NgbModal
 } from '@ng-bootstrap/ng-bootstrap';
 
 import {
@@ -49,6 +51,28 @@ import {
   fechaHttpADate
 } from 'src/app/core/models/common/fecha.model';
 
+import {
+  obtenerEstadoVisual
+} from 'src/app/core/models/seguimiento/seguimiento-visual.constants';
+
+import type {
+  PedidoHttp
+} from 'src/app/core/models/http/http.model';
+
+import {
+  obtenerPedidosPorEntregarCliente
+} from 'src/app/demo/pedidos/utils/pedidos-por-entregar.util';
+
+import { Subscription } from 'rxjs';
+
+import {
+  ProductosApiService
+} from 'src/app/services/productos/productos-api.service';
+
+import type {
+  ProductoImagen
+} from 'src/app/core/models/productos/producto.model';
+
 @Component({
   selector: 'app-detalle-pedido-api',
   standalone: true,
@@ -65,6 +89,62 @@ export class DetallePedidoApiComponent implements OnInit {
   @Input({ required: true })
   pedidoId!: string;
 
+  @Input()
+  pedidosMonitor: readonly PedidoHttp[] | null = null;
+
+  pedidosPendientesExpandido = false;
+
+  seleccionarPedido(pedidoId: string): void {
+
+    const id = pedidoId?.trim();
+
+    if (
+      !id ||
+      id === this.pedidoId ||
+      this.cargando ||
+      this.cargandoLogistica
+    ) {
+      return;
+    }
+
+    const permitido = this.pedidosPendientesCliente.some(
+      pedido => pedido.alegraId === id
+    );
+
+    if (!permitido) {
+      return;
+    }
+
+    this.pedidosPendientesExpandido = true;
+
+    this.pedidoId = id;
+
+    this.cargarDetalle();
+
+  }
+
+  get pedidosPendientesCliente(): PedidoHttp[] {
+
+    if (!this.detalle || !this.pedidosMonitor) {
+      return [];
+    }
+
+    const pedidoActual = this.detalle.pedido;
+
+    const pedidos = this.pedidosMonitor.filter(
+      pedido => pedido.alegraId !== pedidoActual.alegraId
+    );
+
+    return obtenerPedidosPorEntregarCliente(
+      [...pedidos, pedidoActual],
+      pedidoActual.factura.clienteId
+    ).sort((a, b) =>
+      (b.factura.fecha ?? '').localeCompare(
+        a.factura.fecha ?? ''
+      )
+    );
+  }
+
   readonly modal = inject(NgbActiveModal);
 
   private readonly detalleService =
@@ -76,6 +156,25 @@ export class DetallePedidoApiComponent implements OnInit {
   private readonly logisticaService =
     inject(PedidoDetalleLogisticaService);
 
+  private readonly productosApi =
+    inject(ProductosApiService);
+
+  private consultaFotografia: Subscription | null = null;
+
+  private readonly modalService = inject(NgbModal);
+
+  zoomFotografia = 100;
+
+  errorVisorFotografia = false;
+
+  fotografiaProducto: ProductoImagen | null = null;
+
+  cargandoFotografia = false;
+
+  cargandoArchivoImagen = false;
+
+  errorFotografia: string | null = null;
+
   logistica: PedidoDetalleLogistica | null = null;
 
   cargandoLogistica = false;
@@ -83,6 +182,8 @@ export class DetallePedidoApiComponent implements OnInit {
   errorLogistica: string | null = null;
 
   readonly convertirFecha = fechaHttpADate;
+
+  readonly estadoVisual = obtenerEstadoVisual;
 
   detalle: PedidoDetalle | null = null;
 
@@ -114,7 +215,11 @@ export class DetallePedidoApiComponent implements OnInit {
 
     this.error = null;
 
+    this.limpiarFotografia();
+
     this.detalle = null;
+    this.logistica = null;
+    this.errorLogistica = null;
 
     this.detalleService
       .obtenerDetalle(this.pedidoId)
@@ -126,6 +231,20 @@ export class DetallePedidoApiComponent implements OnInit {
         next: detalle => {
 
           this.detalle = detalle;
+
+          if (this.pedidosMonitor) {
+
+            this.pedidosMonitor = [
+              ...this.pedidosMonitor.filter(
+                pedido =>
+                  pedido.alegraId !== detalle.pedido.alegraId
+              ),
+              detalle.pedido
+            ];
+
+          }
+
+          this.cargarFotografia();
 
           this.cargarLogistica();
 
@@ -143,6 +262,142 @@ export class DetallePedidoApiComponent implements OnInit {
         }
 
       });
+
+  }
+
+  abrirVisorFotografia(
+    plantilla: TemplateRef<unknown>
+  ): void {
+
+    if (
+      !this.fotografiaProducto ||
+      this.cargandoArchivoImagen
+    ) {
+      return;
+    }
+
+    this.zoomFotografia = 100;
+    this.errorVisorFotografia = false;
+
+    this.modalService.open(plantilla, {
+      size: 'xl',
+      centered: true,
+      scrollable: true,
+      keyboard: true,
+      backdrop: 'static',
+      ariaLabelledBy: 'visor-fotografia-title'
+    });
+
+  }
+
+  cambiarZoomFotografia(incremento: number): void {
+
+    this.zoomFotografia = Math.min(
+      300,
+      Math.max(100, this.zoomFotografia + incremento)
+    );
+
+  }
+
+  restablecerZoomFotografia(): void {
+
+    this.zoomFotografia = 100;
+
+  }
+
+  private limpiarFotografia(): void {
+
+    this.consultaFotografia?.unsubscribe();
+
+    this.consultaFotografia = null;
+
+    this.fotografiaProducto = null;
+
+    this.cargandoFotografia = false;
+
+    this.cargandoArchivoImagen = false;
+
+    this.errorFotografia = null;
+
+  }
+
+  cargarFotografia(): void {
+
+    this.limpiarFotografia();
+
+    const productoId =
+      this.detalle?.pedido.factura.productoId?.trim();
+
+    if (!productoId) {
+      this.errorFotografia =
+        'Producto sin identificador de Alegra.';
+      return;
+    }
+
+    this.cargandoFotografia = true;
+
+    this.consultaFotografia = this.productosApi
+      .obtenerProducto(productoId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+
+        next: producto => {
+
+          this.cargandoFotografia = false;
+
+          const imagenes = producto.imagenes.filter(
+            imagen =>
+              typeof imagen.url === 'string' &&
+              imagen.url.startsWith('https://')
+          );
+
+          this.fotografiaProducto =
+            imagenes.find(imagen => imagen.favorita) ??
+            imagenes[0] ??
+            null;
+
+          this.cargandoArchivoImagen =
+            this.fotografiaProducto !== null;
+
+        },
+
+        error: () => {
+
+          this.cargandoFotografia = false;
+
+          this.errorFotografia =
+            'No fue posible consultar la fotografía.';
+
+        }
+
+      });
+
+  }
+
+  fotografiaCargada(imagen: ProductoImagen): void {
+
+    if (this.fotografiaProducto !== imagen) {
+      return;
+    }
+
+    this.cargandoArchivoImagen = false;
+
+  }
+
+  fotografiaNoDisponible(imagen: ProductoImagen): void {
+
+    if (this.fotografiaProducto !== imagen) {
+      return;
+    }
+
+    this.cargandoArchivoImagen = false;
+
+    this.fotografiaProducto = null;
+
+    this.errorFotografia =
+      'No fue posible visualizar la fotografía.';
 
   }
 

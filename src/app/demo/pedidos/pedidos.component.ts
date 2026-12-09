@@ -21,6 +21,10 @@ import type { PedidosIndicadores } from './models/pedidos-indicadores.model';
 import { PedidosMonitorService } from './services/pedidos-monitor.service';
 import type { PedidoFila } from './models/pedido-fila.model';
 
+import {
+  obtenerEstadoVisual
+} from 'src/app/core/models/seguimiento/seguimiento-visual.constants';
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // angular import
 import { DecimalPipe } from '@angular/common';
@@ -187,6 +191,21 @@ export default class PedidosComponent {
 private readonly pedidosMonitor =
     inject(PedidosMonitorService);
 
+  readonly estadoVisual = obtenerEstadoVisual;
+
+  etiquetaAdquisicion(estado: string | null): string {
+    switch (estado) {
+      case 'COMPRADO':
+        return 'Comprado';
+      case 'PENDIENTE_COMPRA':
+        return 'Pendiente de compra';
+      default:
+        return estado
+          ? estado.replace(/_/g, ' ')
+          : 'No disponible';
+    }
+  }
+
   filasMonitor: PedidoFila[] = [];
 
   filtrosMonitor: PedidosFiltros =
@@ -203,8 +222,8 @@ private readonly pedidosMonitor =
     nombre: string;
   }[] = [
     { valor: 'TODOS', nombre: 'Todos' },
+    { valor: 'SIN_ASOCIAR', nombre: 'Sin asociar' },
     { valor: 'FALTA_COMPRAR', nombre: 'Falta comprar' },
-    { valor: 'PENDIENTE', nombre: 'Pendiente' },
     { valor: 'EN_CAMINO_USA', nombre: 'En camino USA' },
     { valor: 'ENTREGADO_USA', nombre: 'Entregado USA' },
     { valor: 'EN_CAMINO_MED', nombre: 'En camino a MED' },
@@ -543,6 +562,9 @@ private readonly pedidosMonitor =
       modal.componentInstance;
 
     componente.pedidoId = pedidoId;
+    componente.pedidosMonitor = this.filasMonitor.map(
+      fila => fila.pedido
+    );
 
   }
 

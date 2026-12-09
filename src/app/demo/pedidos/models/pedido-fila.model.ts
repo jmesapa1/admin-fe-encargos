@@ -14,6 +14,7 @@ export interface PedidoFila {
 
   clienteId: string | null;
   clienteNombre: string;
+  totalPedidosPorEntregar: number | null;
 
   producto: string;
   fecha: string | null;

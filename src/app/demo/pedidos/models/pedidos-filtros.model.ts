@@ -8,6 +8,7 @@ import type {
 
 export type FiltroEstadoPedido =
   | 'TODOS'
+  | 'SIN_ASOCIAR'
   | 'FALTA_COMPRAR'
   | EstadoSeguimiento;
 

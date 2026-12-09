@@ -31,8 +31,6 @@ export interface PedidoDetalleLogistica {
 
   historialPedido: ConsultaLogistica<SeguimientoEventoHttp[]>;
 
-  historialCompra: ConsultaLogistica<SeguimientoEventoHttp[]>;
-
   consolidado: ConsultaLogistica<ConsolidadoHttp>;
 
 }

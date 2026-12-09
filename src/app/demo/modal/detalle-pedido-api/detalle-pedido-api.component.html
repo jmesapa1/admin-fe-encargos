@@ -110,6 +110,102 @@
         Información del pedido
       </h6>
 
+      <div class="producto-presentacion">
+
+        <div class="producto-fotografia">
+
+          @if (cargandoFotografia) {
+
+            <div class="fotografia-placeholder" role="status">
+
+              <div class="spinner-border spinner-border-sm">
+              </div>
+
+              <small>Consultando fotografía...</small>
+
+            </div>
+
+          } @else if (errorFotografia) {
+
+            <div class="fotografia-placeholder">
+
+              <i class="feather icon-image"></i>
+
+              <small>{{ errorFotografia }}</small>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                (click)="cargarFotografia()">
+                Reintentar
+              </button>
+
+            </div>
+
+          } @else {
+
+            @if (fotografiaProducto; as imagen) {
+
+              <div class="fotografia-contenedor">
+
+                @if (cargandoArchivoImagen) {
+                  <div class="fotografia-cargando" role="status">
+                    <div class="spinner-border spinner-border-sm">
+                    </div>
+                  </div>
+                }
+
+                <button
+                  type="button"
+                  class="fotografia-boton"
+                  [disabled]="cargandoArchivoImagen"
+                  aria-label="Ampliar fotografía del producto"
+                  title="Ampliar fotografía"
+                  (click)="abrirVisorFotografia(visorFotografia)">
+
+                  <img
+                    class="fotografia-original"
+                    [src]="imagen.url"
+                    [alt]="data.pedido.factura.productoNombre"
+                    [class.fotografia-oculta]="cargandoArchivoImagen"
+                    referrerpolicy="no-referrer"
+                    (load)="fotografiaCargada(imagen)"
+                    (error)="fotografiaNoDisponible(imagen)">
+
+                  @if (!cargandoArchivoImagen) {
+                    <span class="fotografia-ampliar">
+                      <i class="feather icon-maximize-2"></i>
+                    </span>
+                  }
+
+                </button>
+
+              </div>
+
+              @if (!cargandoArchivoImagen) {
+                <small class="fotografia-fuente">
+                  Fotografía original de Alegra
+                </small>
+              }
+
+            } @else {
+
+              <div class="fotografia-placeholder">
+
+                <i class="feather icon-image"></i>
+
+                <small>Sin fotografía registrada</small>
+
+              </div>
+
+            }
+
+          }
+
+        </div>
+
+        <div class="producto-informacion">
+
       <div class="detalle-producto mb-3">
 
         <span class="detalle-label">
@@ -119,6 +215,11 @@
         <div class="detalle-valor">
           {{ data.pedido.factura.productoNombre }}
         </div>
+
+        <small class="text-muted">
+          ID producto:
+          {{ data.pedido.factura.productoId ?? 'No disponible' }}
+        </small>
 
       </div>
 
@@ -179,16 +280,65 @@
 
       </div>
 
+        </div>
+
+      </div>
+
     </section>
 
     <!-- COMPRA ASOCIADA -->
 
-    <section class="detalle-seccion">
+    <details class="detalle-seccion detalle-acordeon">
 
-      <h6 class="detalle-titulo">
-        <i class="feather icon-package"></i>
-        Compra asociada
-      </h6>
+      <summary class="detalle-acordeon-header">
+
+        <span class="detalle-acordeon-titulo">
+          <i class="feather icon-package"></i>
+          Compra asociada
+        </span>
+
+        <span class="detalle-acordeon-estado">
+
+          @if (data.compra; as compraResumen) {
+
+            @if (compraResumen.estadoAdquisicion === 'COMPRADO') {
+              <span>
+                <i class="fa fa-check text-success me-1"></i>
+                Comprado
+              </span>
+            } @else {
+              <span
+                class="estado-badge"
+                [style.--estado-color]="estadoVisual('FALTA_COMPRAR').color"
+                [style.--estado-texto]="estadoVisual('FALTA_COMPRAR').texto">
+                Falta comprar
+              </span>
+            }
+
+          } @else if (data.estadoCompra === 'SIN_ASOCIAR') {
+
+            <span
+              class="estado-badge"
+              [style.--estado-color]="estadoVisual('SIN_ASOCIAR').color"
+              [style.--estado-texto]="estadoVisual('SIN_ASOCIAR').texto">
+              Sin asociar
+            </span>
+
+          } @else {
+
+            <span class="text-muted">
+              No disponible
+            </span>
+
+          }
+
+          <i class="feather icon-chevron-down acordeon-chevron"></i>
+
+        </span>
+
+      </summary>
+
+      <div class="detalle-acordeon-contenido">
 
       @if (data.compra; as compra) {
 
@@ -249,7 +399,22 @@
             </span>
 
             <div class="detalle-valor">
-              {{ etiquetaEstado(compra.estadoAdquisicion) }}
+              @if (compra.estadoAdquisicion === 'PENDIENTE_COMPRA') {
+                <span
+                  class="estado-badge"
+                  [style.--estado-color]="estadoVisual('FALTA_COMPRAR').color"
+                  [style.--estado-texto]="estadoVisual('FALTA_COMPRAR').texto">
+                  Falta comprar
+                </span>
+              } @else {
+                @if (compra.estadoAdquisicion === 'COMPRADO') {
+                  <i
+                    class="fa fa-check text-success me-1"
+                    aria-hidden="true">
+                  </i>
+                }
+                {{ etiquetaEstado(compra.estadoAdquisicion) }}
+              }
             </div>
 
           </div>
@@ -270,9 +435,18 @@
 
       } @else if (data.estadoCompra === 'SIN_ASOCIAR') {
 
-        <div class="alert alert-secondary mb-0">
+        <div class="compra-sin-asociar">
 
-          Este pedido todavía no tiene una compra asociada.
+          <span
+            class="estado-badge"
+            [style.--estado-color]="estadoVisual('SIN_ASOCIAR').color"
+            [style.--estado-texto]="estadoVisual('SIN_ASOCIAR').texto">
+            Sin asociar
+          </span>
+
+          <p class="text-muted mt-2 mb-0">
+            Este pedido todavía no tiene una compra asociada.
+          </p>
 
         </div>
 
@@ -292,8 +466,147 @@
 
       }
 
-    </section>
+    </div>
 
+    </details>
+
+
+    <!-- PEDIDOS PENDIENTES DEL CLIENTE -->
+
+    <details
+      class="detalle-seccion detalle-acordeon"
+      [open]="pedidosPendientesExpandido"
+      (toggle)="pedidosPendientesExpandido = $any($event.target).open">
+
+      <summary class="detalle-acordeon-header">
+
+        <span class="detalle-acordeon-titulo">
+          <i class="feather icon-truck"></i>
+          Pedidos pendientes
+        </span>
+
+        <span class="detalle-acordeon-estado">
+
+          @if (pedidosMonitor && data.pedido.factura.clienteId?.trim()) {
+            <span class="contador-pedidos-pendientes">
+              {{ pedidosPendientesCliente.length }}
+            </span>
+          } @else {
+            <span class="text-muted">No disponible</span>
+          }
+
+          <i class="feather icon-chevron-down acordeon-chevron"></i>
+
+        </span>
+
+      </summary>
+
+      <div class="detalle-acordeon-contenido">
+
+        @if (!pedidosMonitor || !data.pedido.factura.clienteId?.trim()) {
+
+          <p class="text-muted mb-0">
+            No fue posible identificar los pedidos pendientes del cliente.
+          </p>
+
+        } @else {
+
+          @if (pedidosPendientesCliente.length > 0) {
+
+            <div class="table-responsive">
+
+              <table class="table table-sm tabla-pedidos-pendientes">
+
+                <thead>
+                  <tr>
+                    <th>Pedido</th>
+                    <th>Producto</th>
+                    <th>Fecha</th>
+                    <th>Estado</th>
+                    <th class="text-end">Saldo</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  @for (pedido of pedidosPendientesCliente; track pedido.alegraId) {
+
+                    <tr [class.pedido-actual]="pedido.alegraId === pedidoId">
+
+                      <td>
+                        @if (pedido.alegraId === pedidoId) {
+
+                          <strong>#{{ pedido.alegraId }}</strong>
+
+                          <small class="text-muted d-block">
+                            Pedido actual
+                          </small>
+
+                        } @else {
+
+                          <button
+                            type="button"
+                            class="btn btn-link pedido-pendiente-link"
+                            [disabled]="cargando || cargandoLogistica"
+                            [attr.aria-label]="'Consultar pedido ' + pedido.alegraId"
+                            (click)="seleccionarPedido(pedido.alegraId)">
+
+                            #{{ pedido.alegraId }}
+                            <i class="feather icon-arrow-right"></i>
+
+                          </button>
+
+                        }
+                      </td>
+
+                      <td>{{ pedido.factura.productoNombre }}</td>
+
+                      <td>
+                        {{ pedido.factura.fecha | date:'dd/MM/yyyy' }}
+                      </td>
+
+                      <td>
+                        <span
+                          class="estado-badge"
+                          [style.--estado-color]="estadoVisual(pedido.seguimiento.estado).color"
+                          [style.--estado-texto]="estadoVisual(pedido.seguimiento.estado).texto">
+                          {{ estadoVisual(pedido.seguimiento.estado).nombre }}
+                        </span>
+                      </td>
+
+                      <td class="text-end">
+                        <strong>
+                          {{ pedido.factura.saldo | currency:'COP':'$':'1.0-2' }}
+                        </strong>
+                      </td>
+
+                    </tr>
+
+                  }
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          } @else {
+
+            <p class="text-muted mb-2">
+              No hay pedidos pendientes de entrega entre los registros cargados.
+            </p>
+
+          }
+
+          <small class="text-muted d-block">
+            Información basada en los pedidos cargados en el monitor.
+          </small>
+
+        }
+
+      </div>
+
+    </details>
 
     <!-- INFORMACION FINANCIERA -->
 
@@ -652,18 +965,47 @@
 
       @if (seguimientoActual; as seguimiento) {
 
-        <div class="logistica-estado">
+        <div
+          class="logistica-estado"
+          [style.--estado-color]="estadoVisual(
+              data.compra?.estadoAdquisicion === 'PENDIENTE_COMPRA'
+              && seguimiento.estado === 'PENDIENTE'
+                ? 'FALTA_COMPRAR'
+                : seguimiento.estado
+            ).color"
+          [style.--estado-texto]="estadoVisual(
+              data.compra?.estadoAdquisicion === 'PENDIENTE_COMPRA'
+              && seguimiento.estado === 'PENDIENTE'
+                ? 'FALTA_COMPRAR'
+                : seguimiento.estado
+            ).texto"
+          [style.--estado-suave]="estadoVisual(
+              data.compra?.estadoAdquisicion === 'PENDIENTE_COMPRA'
+              && seguimiento.estado === 'PENDIENTE'
+                ? 'FALTA_COMPRAR'
+                : seguimiento.estado
+            ).color + '12'"
+          [style.--estado-borde]="estadoVisual(
+              data.compra?.estadoAdquisicion === 'PENDIENTE_COMPRA'
+              && seguimiento.estado === 'PENDIENTE'
+                ? 'FALTA_COMPRAR'
+                : seguimiento.estado
+            ).color + '65'">
 
           <span class="detalle-label">
             Estado actual
           </span>
 
-          <h5 class="mb-2">
-            {{
-              estadoLogisticoActual?.nombre ??
-              etiquetaEstado(seguimiento.estado)
-            }}
-          </h5>
+          <div class="mb-3">
+            <span class="estado-badge estado-badge-principal">
+              {{ estadoVisual(
+              data.compra?.estadoAdquisicion === 'PENDIENTE_COMPRA'
+              && seguimiento.estado === 'PENDIENTE'
+                ? 'FALTA_COMPRAR'
+                : seguimiento.estado
+            ).nombre }}
+            </span>
+          </div>
 
           @if (progresoLogistico !== null) {
 
@@ -897,22 +1239,9 @@
           ">
         </ng-container>
 
-        <hr>
-
-        <ng-container
-          *ngTemplateOutlet="
-            historialLogistico;
-            context: {
-              $implicit: log.historialCompra,
-              titulo: 'Historial de la compra'
-            }
-          ">
-        </ng-container>
-
         @if (
           log.estados.estado === 'ERROR' ||
           log.historialPedido.estado === 'ERROR' ||
-          log.historialCompra.estado === 'ERROR' ||
           log.consolidado.estado === 'ERROR'
         ) {
 
@@ -960,15 +1289,19 @@
 
           @for (evento of consulta.data; track $index) {
 
-            <div class="logistica-evento">
+            <div
+              class="logistica-evento"
+              [style.--estado-color]="estadoVisual(evento.estadoNuevo).color"
+              [style.--estado-texto]="estadoVisual(evento.estadoNuevo).texto"
+              [style.--estado-suave]="estadoVisual(evento.estadoNuevo).color + '20'">
 
               <div class="logistica-evento-punto"></div>
 
               <div class="logistica-evento-contenido">
 
-                <strong>
-                  {{ etiquetaEstado(evento.estadoNuevo) }}
-                </strong>
+                <span class="estado-badge">
+                  {{ estadoVisual(evento.estadoNuevo).nombre }}
+                </span>
 
                 <small class="text-muted d-block">
                   {{
@@ -980,7 +1313,7 @@
 
                 <small class="d-block">
                   Estado anterior:
-                  {{ etiquetaEstado(evento.estadoAnterior) }}
+                  {{ estadoVisual(evento.estadoAnterior).nombre }}
                 </small>
 
                 <small class="text-muted d-block">
@@ -1047,3 +1380,133 @@
   </button>
 
 </div>
+
+
+<!-- VISOR AMPLIADO DE FOTOGRAFIA -->
+
+<ng-template #visorFotografia let-visor>
+
+  <div class="modal-header visor-header">
+
+    <div>
+
+      <small class="text-muted">
+        Fotografía original de Alegra
+      </small>
+
+      <h5
+        id="visor-fotografia-title"
+        class="modal-title mb-0">
+
+        {{ detalle?.pedido?.factura?.productoNombre }}
+
+      </h5>
+
+      <small class="text-muted">
+        ID producto:
+        {{ detalle?.pedido?.factura?.productoId }}
+      </small>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn-close"
+      aria-label="Cerrar fotografía"
+      (click)="visor.close()">
+    </button>
+
+  </div>
+
+  <div class="modal-body visor-body">
+
+    @if (errorVisorFotografia) {
+
+      <div class="alert alert-warning m-3">
+        No fue posible visualizar la fotografía.
+        Cierra el visor y vuelve a consultar el producto.
+      </div>
+
+    } @else {
+
+      @if (fotografiaProducto; as imagenVisor) {
+
+      <div class="visor-area">
+
+        <div
+          class="visor-lienzo"
+          [style.width.%]="zoomFotografia">
+
+          <img
+            class="visor-imagen"
+            [src]="imagenVisor.url"
+            [alt]="detalle?.pedido?.factura?.productoNombre ?? 'Fotografía del producto'"
+            referrerpolicy="no-referrer"
+            (error)="errorVisorFotografia = true">
+
+        </div>
+
+      </div>
+
+      }
+
+    }
+
+  </div>
+
+  <div class="modal-footer visor-footer">
+
+    <div class="visor-controles">
+
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        aria-label="Reducir fotografía"
+        [disabled]="zoomFotografia <= 100 || errorVisorFotografia"
+        (click)="cambiarZoomFotografia(-25)">
+
+        <i class="feather icon-zoom-out"></i>
+
+      </button>
+
+      <span
+        class="visor-porcentaje"
+        aria-live="polite">
+        {{ zoomFotografia }}%
+      </span>
+
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        aria-label="Ampliar fotografía"
+        [disabled]="zoomFotografia >= 300 || errorVisorFotografia"
+        (click)="cambiarZoomFotografia(25)">
+
+        <i class="feather icon-zoom-in"></i>
+
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="zoomFotografia === 100 || errorVisorFotografia"
+        (click)="restablecerZoomFotografia()">
+
+        Restablecer
+
+      </button>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-secondary"
+      (click)="visor.close()">
+
+      Cerrar
+
+    </button>
+
+  </div>
+
+</ng-template>

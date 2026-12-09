@@ -56,6 +56,10 @@ export function coincideEstadoPedido(
     return true;
   }
 
+  if (estado === 'SIN_ASOCIAR') {
+    return fila.estadoRelacionCompra === 'SIN_ASOCIAR';
+  }
+
   if (estado === 'FALTA_COMPRAR') {
 
     return (

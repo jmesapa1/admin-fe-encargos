@@ -317,13 +317,13 @@
 
       <button
         type="button"
-        class="btn btn-sm"
-        [class.btn-primary]="
+        class="filtro-estado"
+        [class.filtro-estado-activo]="
           filtrosMonitor.estado === filtro.valor
         "
-        [class.btn-outline-secondary]="
-          filtrosMonitor.estado !== filtro.valor
-        "
+        [style.--estado-color]="estadoVisual(filtro.valor).color"
+        [style.--estado-texto]="estadoVisual(filtro.valor).texto"
+        [style.--estado-suave]="estadoVisual(filtro.valor).color + '20'"
         [attr.aria-pressed]="
           filtrosMonitor.estado === filtro.valor
         "
@@ -343,6 +343,11 @@
       {{ resultadoTabla.totalFiltrado | number }}
       de {{ filasMonitor.length | number }}
       pedidos encontrados
+    </small>
+
+    <small class="d-block mt-1">
+      Los pedidos por entregar se contabilizan
+      sobre los registros cargados.
     </small>
 
   </div>
@@ -641,7 +646,28 @@
 
         <!-- Cliente -->
         <td style="font-size: 14px;">
-          {{ fila.clienteNombre }}
+          <div class="cliente-nombre">
+            {{ fila.clienteNombre }}
+          </div>
+
+          @if (fila.totalPedidosPorEntregar !== null) {
+            <div
+              class="cliente-pedidos-pendientes"
+              [class.cliente-pedidos-multiples]="
+                fila.totalPedidosPorEntregar > 1
+              "
+              [class.cliente-pedidos-completos]="
+                fila.totalPedidosPorEntregar === 0
+              "
+              title="Conteo sobre los pedidos cargados">
+              Pedidos por entregar:
+              {{ fila.totalPedidosPorEntregar }}
+            </div>
+          } @else {
+            <div class="cliente-pedidos-pendientes">
+              Pedidos por entregar: No disponible
+            </div>
+          }
         </td>
 
         <!-- Producto -->
@@ -732,22 +758,51 @@
         <td>
 
           @if (fila.estadoRelacionCompra === 'SIN_ASOCIAR') {
-            <span class="badge bg-danger">
+            <span
+              class="estado-badge"
+              [style.--estado-color]="estadoVisual('SIN_ASOCIAR').color"
+              [style.--estado-texto]="estadoVisual('SIN_ASOCIAR').texto">
               Sin asociar
             </span>
+
           } @else if (fila.estadoRelacionCompra === 'NO_CARGADA') {
             <span class="badge bg-warning text-dark">
               Compra no cargada
             </span>
+
+          } @else if (fila.estadoAdquisicion === 'PENDIENTE_COMPRA') {
+            <span
+              class="estado-badge"
+              [style.--estado-color]="estadoVisual('FALTA_COMPRAR').color"
+              [style.--estado-texto]="estadoVisual('FALTA_COMPRAR').texto">
+              Falta comprar
+            </span>
+
           } @else {
-            <small>{{ fila.estadoAdquisicion }}</small>
+            <small class="estado-adquisicion">
+              @if (fila.estadoAdquisicion === 'COMPRADO') {
+                <i class="fa fa-check text-success" aria-hidden="true"></i>
+              }
+              {{ etiquetaAdquisicion(fila.estadoAdquisicion) }}
+            </small>
           }
 
-          <br>
+          @if (
+            fila.estadoSeguimiento !== 'PENDIENTE' ||
+            (
+              fila.estadoRelacionCompra === 'ASOCIADA' &&
+              fila.estadoAdquisicion !== 'PENDIENTE_COMPRA'
+            )
+          ) {
+            <br>
 
-          <span class="badge bg-secondary mt-1">
-            {{ fila.estadoSeguimiento }}
-          </span>
+            <span
+              class="estado-badge mt-1"
+              [style.--estado-color]="estadoVisual(fila.estadoSeguimiento).color"
+              [style.--estado-texto]="estadoVisual(fila.estadoSeguimiento).texto">
+              {{ estadoVisual(fila.estadoSeguimiento).nombre }}
+            </span>
+          }
 
         </td>
 

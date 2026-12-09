@@ -8,6 +8,10 @@ import type {
   EstadoRelacionCompra
 } from '../models/pedido-fila.model';
 
+import {
+  calcularPedidosPorEntregar
+} from '../utils/pedidos-por-entregar.util';
+
 /**
  * Prepara los pedidos para su visualizacion.
  * No modifica las entidades originales.
@@ -24,7 +28,12 @@ export function construirPedidosFila(
     ])
   );
 
+  const pendientesPorCliente =
+    calcularPedidosPorEntregar(pedidos);
+
   return pedidos.map(pedido => {
+
+    const clienteId = pedido.factura.clienteId?.trim();
 
     const compra = pedido.compraId
       ? comprasPorId.get(pedido.compraId) ?? null
@@ -43,6 +52,10 @@ export function construirPedidosFila(
 
       clienteId: pedido.factura.clienteId,
       clienteNombre: pedido.factura.clienteNombre,
+
+      totalPedidosPorEntregar: clienteId
+        ? pendientesPorCliente.get(clienteId) ?? 0
+        : null,
 
       producto: pedido.factura.productoNombre,
       fecha: pedido.factura.fecha,

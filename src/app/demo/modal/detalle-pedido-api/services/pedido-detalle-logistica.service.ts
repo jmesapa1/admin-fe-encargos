@@ -27,10 +27,6 @@ import type {
 } from '../models/pedido-detalle-logistica.model';
 
 import type {
-  SeguimientoEventoHttp
-} from 'src/app/core/models/seguimiento/seguimiento-http.model';
-
-import type {
   ConsolidadoHttp
 } from 'src/app/core/models/consolidados/consolidado-http.model';
 
@@ -118,24 +114,6 @@ export class PedidoDetalleLogisticaService {
       'No fue posible consultar el historial del pedido.'
     );
 
-    const historialCompra = compra
-
-      ? this.consultar(
-          this.seguimientoApi.obtenerHistorial(
-            'compras',
-            compra.alegraId
-          ),
-          'No fue posible consultar el historial de compra.'
-        )
-
-      : compraNoDisponible
-
-        ? this.noDisponible<SeguimientoEventoHttp[]>(
-            'La compra asociada no esta disponible.'
-          )
-
-        : this.noAplica<SeguimientoEventoHttp[]>();
-
     const consolidado = compra?.consolidadoId
 
       ? this.consultar(
@@ -156,7 +134,6 @@ export class PedidoDetalleLogisticaService {
     return forkJoin({
       estados,
       historialPedido,
-      historialCompra,
       consolidado
     });
 
