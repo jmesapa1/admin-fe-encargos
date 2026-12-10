@@ -1,0 +1,272 @@
+<div class="modal-header">
+
+  <h4 class="modal-title" id="crear-consolidado-title">
+    Crear consolidado
+  </h4>
+
+  <button
+    type="button"
+    class="btn-close"
+    aria-label="Cerrar"
+    [disabled]="guardando"
+    (click)="cerrar()">
+  </button>
+
+</div>
+
+<div class="modal-body">
+
+  <div class="row g-3 mb-4">
+
+    <div class="col-md-6">
+      <label class="form-label" for="guiaConsolidado">
+        Número de guía
+      </label>
+
+      <input
+        id="guiaConsolidado"
+        class="form-control text-uppercase"
+        maxlength="100"
+        [(ngModel)]="guia"
+        [disabled]="guardando"
+        (ngModelChange)="confirmado = false"
+        placeholder="Guía Logistics Cargo">
+    </div>
+
+    <div class="col-md-6">
+      <label class="form-label" for="valorEnvioConsolidado">
+        Valor de envío (COP)
+      </label>
+
+      <input
+        id="valorEnvioConsolidado"
+        class="form-control"
+        type="number"
+        min="0"
+        step="1"
+        [(ngModel)]="valorEnvio"
+        [disabled]="guardando"
+        (ngModelChange)="confirmado = false"
+        placeholder="Opcional">
+
+      <small class="text-muted">
+        Puede registrarse posteriormente.
+      </small>
+    </div>
+
+  </div>
+
+  <h6>Compras disponibles para consolidar</h6>
+
+  <div class="row g-2 mb-3">
+
+    <div class="col-md-6">
+      <input
+        type="search"
+        class="form-control"
+        [(ngModel)]="search"
+        [disabled]="cargando || guardando"
+        (keyup.enter)="buscar()"
+        placeholder="Producto, compra o pedido">
+    </div>
+
+    <div class="col-md-4">
+      <select
+        class="form-select"
+        [(ngModel)]="estado"
+        [disabled]="cargando || guardando"
+        (ngModelChange)="buscar()">
+
+        <option value="ENTREGADO_USA">Entregado USA</option>
+        <option value="EN_CAMINO_USA">En camino USA</option>
+        <option value="TODOS">Todos</option>
+
+      </select>
+    </div>
+
+    <div class="col-md-2">
+      <button
+        type="button"
+        class="btn btn-primary w-100"
+        [disabled]="cargando || guardando"
+        (click)="buscar()">
+        Buscar
+      </button>
+    </div>
+
+  </div>
+
+  @if (cargando) {
+    <div class="text-center p-3">
+      Cargando compras...
+    </div>
+  }
+
+  @if (!cargando && resultado) {
+
+    <div class="table-responsive">
+
+      <table class="table table-sm align-middle">
+
+        <thead>
+          <tr>
+            <th>Selección</th>
+            <th>Pedido</th>
+            <th>Fecha pedido</th>
+            <th>Producto</th>
+            <th>Proveedor</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          @for (compra of resultado.data; track compra.alegraId) {
+
+            <tr>
+
+              <td>
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  [attr.aria-label]="'Seleccionar compra ' + compra.alegraId"
+                  [checked]="seleccion.has(compra.alegraId)"
+                  [disabled]="guardando ||
+                    requiereVerificacion ||
+                    (seleccion.size >= 100 &&
+                    !seleccion.has(compra.alegraId))"
+                  (change)="seleccionar(compra)">
+              </td>
+
+              <td>{{ compra.pedidoId || '—' }}</td>
+              <td>
+                {{ compra.fechaPedido
+                  ? (compra.fechaPedido | date:'dd/MM/yyyy')
+                  : '—' }}
+              </td>
+              <td>{{ compra.factura.productoNombre }}</td>
+              <td>{{ compra.factura.proveedorNombre }}</td>
+              <td>
+                {{ compra.seguimiento.estado === 'ENTREGADO_USA'
+                  ? 'Entregado USA'
+                  : 'En camino USA' }}
+              </td>
+
+            </tr>
+
+          } @empty {
+            <tr>
+              <td colspan="6" class="text-center">
+                No hay compras candidatas.
+              </td>
+            </tr>
+          }
+
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d-flex justify-content-between mb-3">
+
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="!resultado.paginacion.tieneAnterior || guardando"
+        (click)="cambiarPagina(page - 1)">
+        Anterior
+      </button>
+
+      <small>
+        Página {{ page }} de {{ resultado.paginacion.totalPaginas || 1 }}
+      </small>
+
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="!resultado.paginacion.tieneSiguiente || guardando"
+        (click)="cambiarPagina(page + 1)">
+        Siguiente
+      </button>
+
+    </div>
+  }
+
+  <div class="border rounded p-3 mb-3">
+
+    <strong>
+      {{ seleccion.size }} compras seleccionadas
+    </strong>
+
+    @for (compra of seleccionadas; track compra.alegraId) {
+
+      <div class="d-flex justify-content-between align-items-center mt-2">
+
+        <small>
+          {{ compra.pedidoId ? '#' + compra.pedidoId : 'Sin pedido' }} —
+          {{ compra.factura.productoNombre }}
+        </small>
+
+        <button
+          class="btn btn-sm btn-outline-danger"
+          type="button"
+          [disabled]="guardando || requiereVerificacion"
+          (click)="seleccionar(compra)">
+          Quitar
+        </button>
+
+      </div>
+    }
+
+  </div>
+
+  <div class="alert alert-info">
+    Las compras seleccionadas pasarán automáticamente
+    a En camino a MED al crear el consolidado.
+  </div>
+
+  <div class="form-check">
+
+    <input
+      id="confirmarConsolidado"
+      type="checkbox"
+      class="form-check-input"
+      [(ngModel)]="confirmado"
+      [disabled]="guardando || requiereVerificacion">
+
+    <label
+      class="form-check-label"
+      for="confirmarConsolidado">
+      Confirmo que las compras pertenecen a esta guía.
+    </label>
+
+  </div>
+
+  @if (error) {
+    <div class="alert alert-danger mt-3">
+      {{ error }}
+    </div>
+  }
+
+</div>
+
+<div class="modal-footer">
+
+  <button
+    class="btn btn-secondary"
+    type="button"
+    [disabled]="guardando"
+    (click)="cerrar()">
+    Cerrar
+  </button>
+
+  <button
+    class="btn btn-primary"
+    type="button"
+    [disabled]="!puedeCrear"
+    (click)="crear()">
+
+    {{ guardando ? 'Creando...' : 'Crear consolidado' }}
+
+  </button>
+
+</div>

@@ -1,3 +1,55 @@
+
+import type {
+  SaldosVencidosResultado
+} from 'src/app/services/pedidos/pedidos-alertas-financieras.service';
+
+
+import {
+  PedidosAlertasFinancierasService,
+  AlertaFinancieraPedido,
+  AlertasFinancierasResultado
+} from 'src/app/services/pedidos/pedidos-alertas-financieras.service';
+
+import {
+  PedidosApiService as PedidosApiFinanciero
+} from 'src/app/services/pedidos/pedidos-api.service';
+
+
+import {
+  ConsolidadosApiService
+} from 'src/app/services/consolidados/consolidados-api.service';
+
+import type {
+  AlertaRecepcionGC
+} from 'src/app/services/consolidados/consolidados-api.service';
+
+import { AvanceLogisticoApiComponent } from
+  '../modal/avance-logistico-api/avance-logistico-api.component';
+
+import {
+  AvanceLogisticoApiService
+} from 'src/app/services/seguimiento/avance-logistico-api.service';
+
+import type {
+  EstadoAvanceHttp,
+  AvanceLogisticoResult
+} from 'src/app/services/seguimiento/avance-logistico-api.service';
+
+import { RealizarCompraApiComponent } from
+  '../modal/realizar-compra-api/realizar-compra-api.component';
+
+import type { PagarCompraResult } from
+  'src/app/core/models/compras/pagar-compra.model';
+
+import { GenerarCompraApiComponent } from
+  '../modal/generar-compra-api/generar-compra-api.component';
+
+import type { CrearCompraResult } from
+  'src/app/core/models/compras/crear-compra.model';
+
+import { AsociarCompraApiComponent } from
+  '../modal/asociar-compra-api/asociar-compra-api.component';
+
 import { inject as injectNotificaciones } from '@angular/core';
 import { NotificacionesService } from 'src/app/core/notificaciones/notificaciones.service';
 import { PagoFacturaApiComponent } from
@@ -75,6 +127,73 @@ const compare = (v1: string | number, v2: string | number) => (v1 < v2 ? -1 : v1
   styleUrls: ['./pedidos.component.scss']
 })
 export default class PedidosComponent {
+
+  private readonly alertasConsolidadosApi =
+    inject(ConsolidadosApiService);
+
+  alertasRecepcionGC: AlertaRecepcionGC[] = [];
+
+  alertasRecepcionCargando = false;
+  alertasRecepcionError = '';
+  alertasRecepcionConsultadas = false;
+
+  mostrarAlertasRecepcion = false;
+
+  private consultaAlertasGC = 0;
+
+  cargarAlertasRecepcionGC(): void {
+
+    const consulta = ++this.consultaAlertasGC;
+
+    this.alertasRecepcionCargando = true;
+    this.alertasRecepcionError = '';
+
+    this.alertasConsolidadosApi
+      .consultarAlertasRecepcionGC()
+      .subscribe({
+
+        next: resultado => {
+
+          if (consulta !== this.consultaAlertasGC) return;
+
+          this.alertasRecepcionGC = resultado.alertas;
+          this.alertasRecepcionConsultadas = true;
+          this.alertasRecepcionCargando = false;
+        },
+
+        error: error => {
+
+          if (consulta !== this.consultaAlertasGC) return;
+
+          this.alertasRecepcionCargando = false;
+
+          this.alertasRecepcionError =
+            error?.error?.message ??
+            'No fue posible consultar las alertas de recepción.';
+        }
+      });
+  }
+
+  alertaRecepcionPedidoGC(
+    pedidoId: string
+  ): AlertaRecepcionGC | undefined {
+
+    return this.alertasRecepcionGC.find(
+      alerta => alerta.pedidoId === pedidoId
+    );
+  }
+
+  alternarAlertasRecepcionGC(): void {
+
+    this.mostrarAlertasRecepcion =
+      !this.mostrarAlertasRecepcion;
+
+    if (this.mostrarAlertasRecepcion) {
+      this.cargarAlertasRecepcionGC();
+    }
+  }
+
+
   private readonly notificaciones = injectNotificaciones(NotificacionesService);
 
 
@@ -275,6 +394,8 @@ private readonly pedidosMonitor =
   errorMonitor: string | null = null;
 
   ngOnInit(): void {
+    this.cargarEstadosAvanceLogistico();
+
     this.cargarMonitor();
   }
 
@@ -402,6 +523,181 @@ private readonly pedidosMonitor =
 
   }
 
+
+  private readonly alertasFinancierasApi =
+    inject(PedidosAlertasFinancierasService);
+
+  private readonly pedidosApiFinanciero =
+    inject(PedidosApiFinanciero);
+
+  alertasFinancieras: AlertasFinancierasResultado | null = null;
+
+  mostrarEntregadosConSaldo = false;
+  cargandoAlertasFinancieras = false;
+  cargandoPagoFinanciero = false;
+  errorAlertasFinancieras: string | null = null;
+
+  private solicitudFinanciera = 0;
+
+  consultarAlertasFinancieras(): void {
+
+    const solicitud = ++this.solicitudFinanciera;
+
+    this.cargandoAlertasFinancieras = true;
+    this.errorAlertasFinancieras = null;
+
+    this.alertasFinancierasApi.consultar().subscribe({
+
+      next: resultado => {
+
+        if (solicitud !== this.solicitudFinanciera) return;
+
+        this.alertasFinancieras = resultado;
+        this.cargandoAlertasFinancieras = false;
+
+      },
+
+      error: () => {
+
+        if (solicitud !== this.solicitudFinanciera) return;
+
+        this.errorAlertasFinancieras =
+          'No fue posible consultar los pedidos entregados con saldo.';
+
+        this.cargandoAlertasFinancieras = false;
+
+      }
+
+    });
+  }
+
+  alternarEntregadosConSaldo(): void {
+
+    this.mostrarSaldosVencidos = false;
+
+    this.mostrarAlertasRecepcion = false;
+
+    this.mostrarEntregadosConSaldo =
+      !this.mostrarEntregadosConSaldo;
+
+    if (this.mostrarEntregadosConSaldo) {
+      this.consultarAlertasFinancieras();
+    }
+
+  }
+
+  abonarPedidoEntregado(alerta: Pick<AlertaFinancieraPedido, 'pedidoId'>): void {
+
+    if (
+      this.cargandoPagoFinanciero ||
+      this.modalAbonoAbierto ||
+      this.cargandoMonitor
+    ) return;
+
+    this.cargandoPagoFinanciero = true;
+
+    this.pedidosApiFinanciero
+      .obtenerPedido(alerta.pedidoId)
+      .subscribe({
+
+        next: pedido => {
+
+          this.cargandoPagoFinanciero = false;
+
+          if (!this.puedeAbonarMonitor(pedido)) {
+
+            this.consultarAlertasFinancieras();
+
+            this.errorAlertasFinancieras =
+              'El pedido no tiene un saldo disponible para abonar.';
+
+            return;
+          }
+
+          this.registrarAbonoMonitor(pedido);
+
+        },
+
+        error: () => {
+
+          this.cargandoPagoFinanciero = false;
+
+          this.errorAlertasFinancieras =
+            'No fue posible consultar el pedido.';
+
+        }
+
+      });
+  }
+
+
+  saldosVencidos: SaldosVencidosResultado | null = null;
+
+  mostrarSaldosVencidos = false;
+
+  cargandoSaldosVencidos = false;
+
+  errorSaldosVencidos: string | null = null;
+
+  private solicitudSaldosVencidos = 0;
+
+  consultarSaldosVencidos(): void {
+
+    const solicitud = ++this.solicitudSaldosVencidos;
+
+    this.cargandoSaldosVencidos = true;
+    this.errorSaldosVencidos = null;
+
+    this.alertasFinancierasApi
+      .consultarSaldosVencidos()
+      .subscribe({
+
+        next: resultado => {
+
+          if (solicitud !== this.solicitudSaldosVencidos) return;
+
+          this.saldosVencidos = resultado;
+          this.cargandoSaldosVencidos = false;
+
+        },
+
+        error: () => {
+
+          if (solicitud !== this.solicitudSaldosVencidos) return;
+
+          this.errorSaldosVencidos =
+            'No fue posible consultar los saldos vencidos.';
+
+          this.cargandoSaldosVencidos = false;
+
+        }
+
+      });
+
+  }
+
+  alternarSaldosVencidos(): void {
+
+    this.mostrarAlertasRecepcion = false;
+    this.mostrarEntregadosConSaldo = false;
+
+    this.mostrarSaldosVencidos =
+      !this.mostrarSaldosVencidos;
+
+    if (this.mostrarSaldosVencidos) {
+      this.consultarSaldosVencidos();
+    }
+
+  }
+
+  formatearFechaVencimiento(fecha: string): string {
+
+    return fecha
+      ? fecha.split('-').reverse().join('/')
+      : '—';
+
+  }
+
   cargarMonitor(): void {
 
     if (this.cargandoMonitor || this.modalAbonoAbierto) {
@@ -411,6 +707,12 @@ private readonly pedidosMonitor =
     this.cargandoMonitor = true;
     this.errorMonitor = null;
     this.indicadoresMonitor = null;
+
+    this.cargarAlertasRecepcionGC();
+
+    this.consultarAlertasFinancieras();
+
+    this.consultarSaldosVencidos();
 
     this.pedidosMonitor.cargarMonitor().subscribe({
 
@@ -653,6 +955,8 @@ private readonly pedidosMonitor =
         }
 
         try {
+          this.consultarAlertasFinancieras();
+          this.consultarSaldosVencidos();
           this.actualizarPedidoAbonadoMonitor(resultado.pedido);
         } catch {
           this.marcarPagoPendienteVerificacion(pedidoId);
@@ -709,7 +1013,9 @@ private readonly pedidosMonitor =
     );
 
     if (!existe) {
-      throw new Error('Pedido no encontrado en el monitor');
+      // El pedido puede pertenecer al listado financiero global.
+      // Su pago ya fue confirmado por el backend.
+      return;
     }
 
     const pedidosActualizados = this.pedidosHttpMonitor.map(
@@ -733,6 +1039,356 @@ private readonly pedidosMonitor =
     this.actualizarTablaMonitor();
   }
 
+  modalAsociacionAbierto = false;
+
+  puedeAbrirAsociacionMonitor(fila: PedidoFila): boolean {
+
+    const estadosAnulados = [
+      'void',
+      'voided',
+      'cancelled',
+      'canceled',
+      'anulada',
+      'anulado'
+    ];
+
+    return (
+      fila.estadoRelacionCompra === 'SIN_ASOCIAR' &&
+      fila.pedido.compraId == null &&
+      fila.pedido.seguimiento.estado !== 'CANCELADO' &&
+      !estadosAnulados.includes(
+        fila.pedido.factura.estado.toLowerCase().trim()
+      ) &&
+      !this.modalAsociacionAbierto &&
+      !this.modalAbonoAbierto &&
+      !this.cargandoMonitor
+    );
+  }
+
+  abrirAsociacionMonitor(fila: PedidoFila): void {
+
+    if (!this.puedeAbrirAsociacionMonitor(fila)) {
+      return;
+    }
+
+    this.modalAsociacionAbierto = true;
+
+    const modal = this.modalService.open(
+      AsociarCompraApiComponent,
+      {
+        size: 'xl',
+        centered: true,
+        scrollable: true,
+        backdrop: 'static',
+        ariaLabelledBy: 'asociar-compra-api-title'
+      }
+    );
+
+    const componente: AsociarCompraApiComponent =
+      modal.componentInstance;
+
+    componente.pedidoId = fila.pedido.alegraId;
+
+    modal.result.then(
+      () => {
+        this.modalAsociacionAbierto = false;
+      },
+      () => {
+        this.modalAsociacionAbierto = false;
+      }
+    );
+  }
+
+  modalGenerarCompraAbierto = false;
+
+  readonly comprasPendientesVerificacion = new Set<string>();
+
+  puedeGenerarCompraMonitor(fila: PedidoFila): boolean {
+
+    return (
+      this.puedeAbrirAsociacionMonitor(fila) &&
+      !this.modalGenerarCompraAbierto &&
+      !this.comprasPendientesVerificacion.has(fila.id) &&
+      ![
+        'CANCELADO',
+        'NOVEDAD',
+        'ENTREGADO_CLIENTE'
+      ].includes(fila.estadoSeguimiento) &&
+      !!fila.pedido.factura.productoId
+    );
+  }
+
+
+  modalRealizarCompraAbierto = false;
+
+  puedeRealizarCompraMonitor(fila: PedidoFila): boolean {
+
+    const compra = fila.compra;
+
+    return Boolean(
+      compra &&
+      fila.estadoRelacionCompra === 'ASOCIADA' &&
+      compra.estadoAdquisicion === 'PENDIENTE_COMPRA' &&
+      compra.factura.estado === 'open' &&
+      compra.factura.saldo > 0 &&
+      fila.estadoSeguimiento === 'PENDIENTE' &&
+      !this.modalRealizarCompraAbierto
+    );
+  }
+
+  realizarCompraMonitor(fila: PedidoFila): void {
+
+    if (!this.puedeRealizarCompraMonitor(fila)) return;
+
+    const compra = fila.compra;
+
+    if (!compra) return;
+
+    this.modalRealizarCompraAbierto = true;
+
+    const modal = this.modalService.open(
+      RealizarCompraApiComponent,
+      {
+        size: 'lg',
+        centered: true,
+        backdrop: 'static',
+        keyboard: false
+      }
+    );
+
+    const componente: RealizarCompraApiComponent =
+      modal.componentInstance;
+
+    componente.compra = compra;
+    componente.pedidoId = fila.id;
+
+    modal.result.then(
+
+      (resultado: PagarCompraResult) => {
+
+        this.modalRealizarCompraAbierto = false;
+
+        this.notificaciones.mostrar({
+          tipo: 'exito',
+          titulo: resultado.yaPagada
+            ? 'Compra ya pagada'
+            : resultado.simulado
+              ? 'Compra simulada realizada'
+              : 'Compra realizada correctamente',
+          mensaje: resultado.logistica.estado === 'EN_CAMINO_MED'
+            ? 'Pedido en camino a MED'
+            : resultado.logistica.estado === 'EN_CAMINO_USA'
+              ? 'Pedido en camino USA'
+              : resultado.mensaje,
+          simulado: resultado.simulado
+        });
+
+        this.cargarMonitor();
+
+      },
+
+      (motivo: unknown) => {
+
+        this.modalRealizarCompraAbierto = false;
+
+        if (motivo === 'PAGO_REQUIERE_VERIFICACION') {
+          this.notificaciones.mostrar({
+            tipo: 'advertencia',
+            titulo: 'Pago requiere verificacion',
+            mensaje: 'Consulta el estado de la factura antes de pagar nuevamente.'
+          });
+
+          this.cargarMonitor();
+        }
+      }
+    );
+  }
+
+
+  private readonly avanceLogisticoApi =
+    inject(AvanceLogisticoApiService);
+
+  estadosAvanceLogistico: EstadoAvanceHttp[] = [];
+
+  modalAvanceLogisticoAbierto = false;
+
+  cargarEstadosAvanceLogistico(): void {
+
+    this.avanceLogisticoApi.obtenerEstados().subscribe({
+
+      next: estados => {
+        this.estadosAvanceLogistico = estados;
+      },
+
+      error: () => {
+        this.estadosAvanceLogistico = [];
+
+        this.notificaciones.mostrar({
+          tipo: 'advertencia',
+          titulo: 'Seguimiento no disponible',
+          mensaje: 'No se pudo consultar el catálogo de estados.'
+        });
+      }
+    });
+  }
+
+  obtenerAvanceMonitor(
+    fila: PedidoFila
+  ): EstadoAvanceHttp | null {
+
+    const compra = fila.compra;
+
+    if (
+      !compra ||
+      compra.estadoAdquisicion !== 'COMPRADO' ||
+      compra.factura.saldo !== 0 ||
+      fila.estadoRelacionCompra !== 'ASOCIADA' ||
+      compra.seguimiento.estado !== fila.pedido.seguimiento.estado ||
+      this.modalAvanceLogisticoAbierto
+    ) return null;
+
+    const actual = this.estadosAvanceLogistico.find(
+      estado => estado.estado === fila.estadoSeguimiento
+    );
+
+    return this.estadosAvanceLogistico.find(
+      estado => estado.estado === actual?.siguienteManual
+    ) ?? null;
+  }
+
+  etiquetaAvanceLogistico(destino: EstadoAvanceHttp): string {
+
+    switch (destino.estado) {
+
+      case 'ENTREGADO_USA':
+        return 'Recibir en USA';
+
+      case 'ESPERA_DESPACHO':
+        return 'Recibir en bodega';
+
+      case 'ENTREGADO_CLIENTE':
+        return 'Entregar cliente';
+
+      default:
+        return destino.nombre;
+    }
+  }
+
+  avanzarLogisticaMonitor(
+    fila: PedidoFila,
+    destino: EstadoAvanceHttp
+  ): void {
+
+    if (
+      this.obtenerAvanceMonitor(fila)?.estado !== destino.estado
+    ) return;
+
+    this.modalAvanceLogisticoAbierto = true;
+
+    const modal = this.modalService.open(
+      AvanceLogisticoApiComponent,
+      {
+        size: 'lg',
+        centered: true,
+        backdrop: 'static',
+        keyboard: false,
+        ariaLabelledBy: 'avance-logistico-title'
+      }
+    );
+
+    const componente: AvanceLogisticoApiComponent =
+      modal.componentInstance;
+
+    componente.fila = fila;
+    componente.destino = destino;
+
+    modal.result.then(
+
+      (resultado: AvanceLogisticoResult) => {
+
+        this.modalAvanceLogisticoAbierto = false;
+
+        this.notificaciones.mostrar({
+          tipo: 'exito',
+          titulo: 'Seguimiento actualizado',
+          mensaje: destino.nombre
+        });
+
+        this.cargarMonitor();
+      },
+
+      (motivo: unknown) => {
+
+        this.modalAvanceLogisticoAbierto = false;
+
+        if (motivo === 'ACTUALIZAR_MONITOR') {
+          this.cargarMonitor();
+        }
+      }
+    );
+  }
+
+  generarCompraMonitor(fila: PedidoFila): void {
+
+    if (!this.puedeGenerarCompraMonitor(fila)) return;
+
+    this.modalGenerarCompraAbierto = true;
+
+    const modal = this.modalService.open(
+      GenerarCompraApiComponent,
+      {
+        size: 'lg',
+        centered: true,
+        backdrop: 'static',
+        keyboard: false,
+        ariaLabelledBy: 'generar-compra-api-title'
+      }
+    );
+
+    const componente: GenerarCompraApiComponent =
+      modal.componentInstance;
+
+    componente.pedido = fila.pedido;
+
+    modal.result.then(
+      (resultado: CrearCompraResult) => {
+
+        this.modalGenerarCompraAbierto = false;
+
+        this.comprasPendientesVerificacion.add(fila.id);
+
+        this.notificaciones.mostrar({
+          tipo: 'exito',
+          titulo: resultado.simulado
+            ? 'Factura simulada generada'
+            : 'Factura de compra generada',
+          mensaje: 'Compra #' + resultado.compraId,
+          simulado: resultado.simulado
+        });
+
+        this.cargarMonitor();
+
+      },
+      (motivo: unknown) => {
+
+        this.modalGenerarCompraAbierto = false;
+
+        if (motivo === 'COMPRA_REQUIERE_VERIFICACION') {
+
+          this.comprasPendientesVerificacion.add(fila.id);
+
+          this.notificaciones.mostrar({
+            tipo: 'advertencia',
+            titulo: 'Compra requiere verificacion',
+            mensaje: 'No generes otra factura para el pedido #' + fila.id
+          });
+
+          this.cargarMonitor();
+        }
+      }
+    );
+  }
+
   verDetallePedidoMonitor(pedidoId: string): void {
 
     if (!pedidoId?.trim()) {
@@ -754,8 +1410,19 @@ private readonly pedidosMonitor =
       modal.componentInstance;
 
     componente.pedidoId = pedidoId;
+
+    componente.onConsolidadoActualizado = () => {
+      this.cargarMonitor();
+    };
+
+
     componente.pedidosMonitor = this.filasMonitor.map(
       fila => fila.pedido
+    );
+    componente.pedidosFaltaComprar = new Set(
+      this.filasMonitor
+        .filter(fila => fila.estadoAdquisicion === 'PENDIENTE_COMPRA')
+        .map(fila => fila.id)
     );
 
   }

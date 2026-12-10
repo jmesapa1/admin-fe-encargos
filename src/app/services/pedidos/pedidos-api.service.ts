@@ -1,3 +1,9 @@
+import type {
+  CrearCompraRequest,
+  CrearCompraResult,
+  CrearCompraHttpResponse
+} from 'src/app/core/models/compras/crear-compra.model';
+
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
@@ -65,4 +71,36 @@ export class PedidosApiService {
     );
 
   }
+
+  crearCompra(
+    pedidoId: string,
+    solicitud: CrearCompraRequest
+  ): Observable<CrearCompraResult> {
+
+    return this.http
+      .post<CrearCompraHttpResponse>(
+        `${this.url}/${encodeURIComponent(pedidoId)}/crear-compra`,
+        solicitud
+      )
+      .pipe(
+        map(respuesta => {
+
+          const resultado = respuesta?.data;
+
+          if (
+            respuesta?.success !== true ||
+            !resultado ||
+            resultado.pedidoId !== pedidoId ||
+            !resultado.compraId ||
+            resultado.asociado !== true ||
+            typeof resultado.simulado !== 'boolean'
+          ) {
+            throw new Error('La creacion requiere verificacion.');
+          }
+
+          return resultado;
+        })
+      );
+  }
+
 }

@@ -286,7 +286,234 @@
 
     </section>
 
-    <!-- COMPRA ASOCIADA -->
+
+
+    @if (alertaRecepcionDetalleGC; as alerta) {
+
+      <div class="alert alert-warning
+                  gc-alerta-recepcion-detalle mb-3">
+
+        <div class="fw-bold mb-2">
+
+          <i class="feather icon-alert-triangle me-1"></i>
+
+          ¿Hay alguna novedad con este pedido?
+
+        </div>
+
+        <p class="mb-2">
+          El consolidado fue entregado hace
+          <strong>{{ alerta.dias }} días</strong>
+          y el producto continúa pendiente de recepción.
+        </p>
+
+        <p class="mb-2">
+          Verifica si ya recibiste el producto o si necesitas
+          modificar su consolidado.
+        </p>
+
+        <small>
+          Entrega del consolidado:
+          {{ alerta.fecha | date:'dd/MM/yyyy':'-0500' }}
+        </small>
+
+      </div>
+
+    }
+
+    @if (gcExito) {
+      <div class="alert alert-success">
+        {{ gcExito }}
+      </div>
+    }
+
+    @if (puedeAsignarConsolidado) {
+
+      <section class="detalle-seccion gc-asignacion-consolidado">
+
+        <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-2">
+
+          <div>
+            <span class="detalle-label">
+              Consolidado actual
+            </span>
+
+            <div class="detalle-valor">
+              {{ data.compra?.consolidadoId || 'Sin consolidar' }}
+            </div>
+          </div>
+
+          @if (!gcAsignacionAbierta) {
+
+            <button
+              type="button"
+              class="btn btn-outline-primary"
+              (click)="abrirAsignacionConsolidado()">
+
+              <i class="feather icon-package me-1"></i>
+
+              {{ data.compra?.consolidadoId
+                ? 'Modificar consolidado'
+                : 'Asignar consolidado' }}
+
+            </button>
+
+          }
+        </div>
+
+        @if (gcAsignacionAbierta) {
+
+          <hr>
+
+          <label class="form-label">
+            Buscar consolidado
+          </label>
+
+          <div class="input-group mb-3">
+
+            <input
+              #busquedaGC
+              type="search"
+              class="form-control"
+              placeholder="Numero de guia"
+              [value]="gcBusqueda"
+              [disabled]="gcGuardando"
+              (keyup.enter)="buscarConsolidadosGC(busquedaGC.value)">
+
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="gcCargandoConsolidados || gcGuardando"
+              (click)="buscarConsolidadosGC(busquedaGC.value)">
+              Buscar
+            </button>
+
+          </div>
+
+          @if (gcCargandoConsolidados) {
+            <div class="text-muted py-3">
+              Consultando consolidados...
+            </div>
+          } @else {
+
+            <label class="form-label">
+              Consolidado de destino
+            </label>
+
+            <select
+              #destinoGC
+              class="form-select"
+              [value]="gcSeleccionado"
+              [disabled]="gcGuardando"
+              (change)="gcSeleccionado = destinoGC.value">
+
+              <option value="">
+                Selecciona un consolidado
+              </option>
+
+              @for (consolidado of gcConsolidados;
+                    track consolidado.id) {
+
+                <option [value]="consolidado.id">
+
+                  {{ consolidado.guia }} —
+                  {{ etiquetaEstado(consolidado.estado) }} —
+                  {{ consolidado.totalCompras }} productos
+
+                </option>
+
+              }
+
+            </select>
+
+            <div class="d-flex justify-content-between
+                        align-items-center mt-2">
+
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                [disabled]="gcPagina <= 1 || gcGuardando"
+                (click)="cargarConsolidadosGC(gcPagina - 1)">
+                Anterior
+              </button>
+
+              <small class="text-muted">
+                Pagina {{ gcPagina }} de {{ gcTotalPaginas }}
+              </small>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                [disabled]="gcPagina >= gcTotalPaginas || gcGuardando"
+                (click)="cargarConsolidadosGC(gcPagina + 1)">
+                Siguiente
+              </button>
+
+            </div>
+          }
+
+          @if (gcDestinoSeleccionado; as destino) {
+
+            <div class="border rounded p-3 mt-3">
+              <strong>{{ destino.guia }}</strong>
+
+              <div class="small mt-1">
+                {{ etiquetaEstado(destino.estado) }}
+                · Progreso: {{ destino.progresoLogistico }}%
+              </div>
+            </div>
+
+          }
+
+          <div class="alert alert-info mt-3">
+            El pedido y su compra asociada pasaran a
+            <strong>En camino a MED</strong>.
+            La recepcion fisica se confirmara individualmente.
+          </div>
+
+          @if (gcError) {
+            <div class="alert alert-danger">
+              {{ gcError }}
+            </div>
+          }
+
+          <div class="d-flex justify-content-end gap-2">
+
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="gcGuardando"
+              (click)="cerrarAsignacionConsolidado()">
+              Cancelar
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="
+                !gcDestinoSeleccionado ||
+                gcGuardando ||
+                gcCargandoConsolidados ||
+                cargandoLogistica
+              "
+              (click)="guardarAsignacionConsolidado()">
+
+              {{ gcGuardando
+                ? 'Guardando...'
+                : 'Confirmar consolidado' }}
+
+            </button>
+
+          </div>
+
+        }
+
+      </section>
+
+    }
+
+<!-- COMPRA ASOCIADA -->
 
     <details class="detalle-seccion detalle-acordeon">
 
@@ -568,9 +795,9 @@
                       <td>
                         <span
                           class="estado-badge"
-                          [style.--estado-color]="estadoVisual(pedido.seguimiento.estado).color"
-                          [style.--estado-texto]="estadoVisual(pedido.seguimiento.estado).texto">
-                          {{ estadoVisual(pedido.seguimiento.estado).nombre }}
+                          [style.--estado-color]="estadoVisualPedidoPendiente(pedido).color"
+                          [style.--estado-texto]="estadoVisualPedidoPendiente(pedido).texto">
+                          {{ estadoVisualPedidoPendiente(pedido).nombre }}
                         </span>
                       </td>
 
@@ -1207,18 +1434,7 @@
               </div>
             </div>
 
-            <div class="col-md-6">
-              <span class="detalle-label">
-                Recepción del consolidado
-              </span>
-              <div>
-                {{
-                  consolidado.recepcionConfirmada
-                    ? 'Confirmada'
-                    : 'Pendiente'
-                }}
-              </div>
-            </div>
+
 
           </div>
 

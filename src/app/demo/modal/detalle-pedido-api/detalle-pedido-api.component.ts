@@ -1,3 +1,10 @@
+
+import { ConsolidadosApiService }
+  from 'src/app/services/consolidados/consolidados-api.service';
+
+import type { ConsolidadoConCostoHttp }
+  from 'src/app/core/models/consolidados/consolidado-listado.model';
+
 import { obtenerLogoMetodoPago } from 'src/app/core/models/pagos/pago.constants';
 import {
   Component,
@@ -87,6 +94,226 @@ import type {
 })
 export class DetallePedidoApiComponent implements OnInit {
 
+  @Input()
+  onConsolidadoActualizado: (() => void) | null = null;
+
+  private readonly consolidadosGC =
+    inject(ConsolidadosApiService);
+
+  gcAsignacionAbierta = false;
+  gcCargandoConsolidados = false;
+  gcGuardando = false;
+
+  gcError: string | null = null;
+  gcExito: string | null = null;
+
+  gcConsolidados: ConsolidadoConCostoHttp[] = [];
+  gcSeleccionado = '';
+  gcBusqueda = '';
+  gcPagina = 1;
+  gcTotalPaginas = 1;
+
+
+  get alertaRecepcionDetalleGC() {
+
+    const consolidado =
+      this.logistica?.consolidado.data;
+
+    if (
+      !this.puedeAsignarConsolidado ||
+      consolidado?.estado !== 'ENTREGADO_DESTINO'
+    ) {
+      return null;
+    }
+
+    const fecha =
+      consolidado.informacionLogistica
+        ?.resumenLogistico
+        ?.fechaFinalizacionTransporte;
+
+    if (!fecha) return null;
+
+    const fechaEntrega = Date.parse(fecha);
+
+    if (!Number.isFinite(fechaEntrega)) return null;
+
+    const dias = Math.floor(
+      (Date.now() - fechaEntrega) /
+      (24 * 60 * 60 * 1000)
+    );
+
+    return dias >= 5
+      ? { dias, fecha }
+      : null;
+  }
+
+  get puedeAsignarConsolidado(): boolean {
+
+    const data = this.detalle;
+    const compra = data?.compra;
+
+    if (!data || !compra) {
+      return false;
+    }
+
+    if (
+      compra.estadoAdquisicion !== 'COMPRADO' ||
+      compra.factura.saldo !== 0 ||
+      compra.factura.proveedorId === '1045'
+    ) {
+      return false;
+    }
+
+    const bloqueado = (
+      seguimiento: {
+        estado: string;
+        fechas?: {
+          esperaDespacho?: unknown;
+          entregadoCliente?: unknown;
+        } | null;
+      } | null | undefined
+    ) =>
+      [
+        'ESPERA_DESPACHO',
+        'ENTREGADO_CLIENTE',
+        'CANCELADO'
+      ].includes(seguimiento?.estado ?? '') ||
+      Boolean(seguimiento?.fechas?.esperaDespacho) ||
+      Boolean(seguimiento?.fechas?.entregadoCliente);
+
+    return !bloqueado(data.pedido.seguimiento) &&
+      !bloqueado(compra.seguimiento);
+  }
+
+  get gcDestinoSeleccionado() {
+    return this.gcConsolidados.find(
+      c => c.id === this.gcSeleccionado
+    ) ?? null;
+  }
+
+  abrirAsignacionConsolidado(): void {
+
+    if (
+      !this.puedeAsignarConsolidado ||
+      this.gcGuardando ||
+      this.gcCargandoConsolidados
+    ) {
+      return;
+    }
+
+    this.gcAsignacionAbierta = true;
+    this.gcExito = null;
+    this.gcError = null;
+    this.gcBusqueda = '';
+    this.gcSeleccionado = '';
+    this.cargarConsolidadosGC(1);
+  }
+
+  cerrarAsignacionConsolidado(): void {
+
+    if (this.gcGuardando) {
+      return;
+    }
+
+    this.gcAsignacionAbierta = false;
+    this.gcSeleccionado = '';
+    this.gcError = null;
+  }
+
+  buscarConsolidadosGC(busqueda: string): void {
+
+    this.gcBusqueda = busqueda.trim();
+    this.cargarConsolidadosGC(1);
+  }
+
+  cargarConsolidadosGC(pagina: number): void {
+
+    if (
+      this.gcCargandoConsolidados ||
+      this.gcGuardando
+    ) {
+      return;
+    }
+
+    this.gcCargandoConsolidados = true;
+    this.gcError = null;
+    this.gcSeleccionado = '';
+
+    this.consolidadosGC
+      .listarConsolidados(
+        pagina,
+        20,
+        this.gcBusqueda,
+        'TODOS'
+      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+
+        next: resultado => {
+
+          this.gcCargandoConsolidados = false;
+          this.gcConsolidados = resultado.data;
+          this.gcPagina = resultado.paginacion.page;
+          this.gcTotalPaginas =
+            resultado.paginacion.totalPaginas;
+        },
+
+        error: error => {
+
+          this.gcCargandoConsolidados = false;
+          this.gcConsolidados = [];
+          this.gcError = error?.error?.message ??
+            'No fue posible consultar los consolidados.';
+        }
+      });
+  }
+
+  guardarAsignacionConsolidado(): void {
+
+    if (
+      !this.puedeAsignarConsolidado ||
+      !this.gcDestinoSeleccionado ||
+      this.gcGuardando ||
+      this.cargando ||
+      this.cargandoLogistica
+    ) {
+      return;
+    }
+
+    this.gcGuardando = true;
+    this.gcError = null;
+
+    this.consolidadosGC
+      .reasignarConsolidadoGC(
+        this.pedidoId,
+        this.gcSeleccionado
+      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+
+        next: respuesta => {
+
+          this.gcGuardando = false;
+          this.gcAsignacionAbierta = false;
+          this.gcExito = respuesta.data.mensaje;
+
+          this.onConsolidadoActualizado?.();
+
+          this.cargarDetalle();
+        },
+
+        error: error => {
+
+          this.gcGuardando = false;
+
+          this.gcError = error?.error?.message ??
+            'No fue posible asignar el consolidado.';
+        }
+      });
+  }
+
+
+
   readonly logoMetodoPago = obtenerLogoMetodoPago;
 
 
@@ -95,6 +322,28 @@ export class DetallePedidoApiComponent implements OnInit {
 
   @Input()
   pedidosMonitor: readonly PedidoHttp[] | null = null;
+
+  @Input()
+  pedidosFaltaComprar: ReadonlySet<string> = new Set<string>();
+
+  estadoVisualPedidoPendiente(pedido: PedidoHttp) {
+
+    const estado = pedido.seguimiento.estado;
+
+    if (estado !== 'PENDIENTE') {
+      return this.estadoVisual(estado);
+    }
+
+    const faltaComprar =
+      this.detalle?.pedido.alegraId === pedido.alegraId
+        ? this.detalle?.compra?.estadoAdquisicion === 'PENDIENTE_COMPRA'
+        : this.pedidosFaltaComprar.has(pedido.alegraId);
+
+    return this.estadoVisual(
+      faltaComprar ? 'FALTA_COMPRAR' : estado
+    );
+  }
+
 
   pedidosPendientesExpandido = false;
 
@@ -105,6 +354,8 @@ export class DetallePedidoApiComponent implements OnInit {
     if (
       !id ||
       id === this.pedidoId ||
+      this.gcGuardando ||
+      this.gcCargandoConsolidados ||
       this.cargando ||
       this.cargandoLogistica
     ) {
@@ -121,6 +372,8 @@ export class DetallePedidoApiComponent implements OnInit {
 
     this.pedidosPendientesExpandido = true;
 
+    this.cerrarAsignacionConsolidado();
+    this.gcExito = null;
     this.pedidoId = id;
 
     this.cargarDetalle();
@@ -604,6 +857,7 @@ export class DetallePedidoApiComponent implements OnInit {
   }
 
   cerrar(): void {
+    if (this.gcGuardando) return;
 
     this.modal.dismiss('cerrar');
 

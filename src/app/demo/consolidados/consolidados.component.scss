@@ -1,0 +1,99 @@
+.indicador {
+  padding: 22px 12px;
+  border-radius: 18px;
+  text-align: center;
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .13);
+
+  h3 {
+    color: white;
+    margin: 8px 0 0;
+    font-weight: 700;
+  }
+}
+
+.indicador-dorado {
+  background: linear-gradient(135deg, #f6d365, #9e7409);
+}
+
+.indicador-azul {
+  background: linear-gradient(135deg, #60a5fa, #2563eb);
+}
+
+.indicador-naranja {
+  background: linear-gradient(135deg, #ffcb80, #f59e0b);
+}
+
+.indicador-verde {
+  background: linear-gradient(135deg, #2dd4bf, #0f766e);
+}
+
+.progress {
+  min-width: 100px;
+  height: 8px;
+  margin-top: 5px;
+}
+
+
+// GC-03.8 - Distribucion de columnas
+.gc-tabla-monitor {
+  width: 100%;
+  min-width: 1240px;
+  table-layout: fixed;
+
+  th, td {
+    vertical-align: middle;
+  }
+
+  th:nth-child(1), td:nth-child(1) {
+    width: 15%;
+    white-space: nowrap;
+  }
+
+  th:nth-child(2), td:nth-child(2) {
+    width: 12%;
+    white-space: nowrap;
+  }
+
+  th:nth-child(3), td:nth-child(3) {
+    width: 8%;
+  }
+
+  th:nth-child(4), td:nth-child(4) {
+    width: 17%;
+    white-space: nowrap;
+  }
+
+  th:nth-child(5), td:nth-child(5) {
+    width: 25%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  th:nth-child(6), td:nth-child(6) {
+    width: 11%;
+  }
+
+  th:nth-child(7), td:nth-child(7) {
+    width: 12%;
+    white-space: nowrap;
+  }
+
+  td:nth-child(7) button {
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .gc-alerta-logistica {
+    white-space: normal;
+    line-height: 1.5;
+  }
+
+  .gc-alerta-logistica .badge {
+    white-space: normal;
+    text-align: left;
+  }
+}

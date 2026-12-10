@@ -1,3 +1,8 @@
+import type {
+  PagarCompraRequest,
+  PagarCompraResult
+} from 'src/app/core/models/compras/pagar-compra.model';
+
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
@@ -43,4 +48,23 @@ export class ComprasApiService {
         map(response => response.data)
       );
   }
+
+  pagarCompra(
+    id: string,
+    solicitud: PagarCompraRequest
+  ): Observable<PagarCompraResult> {
+
+    return this.http
+      .post<{
+        success: boolean;
+        data: PagarCompraResult;
+      }>(
+        `${this.url}/${encodeURIComponent(id)}/pagar`,
+        solicitud
+      )
+      .pipe(
+        map(response => response.data)
+      );
+  }
+
 }

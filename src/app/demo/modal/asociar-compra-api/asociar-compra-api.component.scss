@@ -1,0 +1,91 @@
+:host {
+  display: block;
+}
+
+.panel-comparacion {
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--bs-border-color, #e5e7eb);
+  border-radius: 10px;
+}
+
+.fotografia-contenedor,
+.fotografia-vacia {
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bs-tertiary-bg, #f8f9fa);
+  border: 1px solid var(--bs-border-color, #e5e7eb);
+}
+
+.fotografia-contenedor img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.fotografia-vacia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.fotografia-vacia i {
+  font-size: 32px;
+}
+
+.galeria-controles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.lista-candidatos {
+  display: grid;
+  gap: 8px;
+}
+
+.candidato {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 14px;
+  border: 1px solid var(--bs-border-color, #e5e7eb);
+  border-radius: 8px;
+  background: var(--bs-body-bg, #fff);
+  color: var(--bs-body-color);
+}
+
+.candidato:hover,
+.candidato.seleccionado {
+  border-color: var(--bs-primary);
+}
+
+.candidato.seleccionado {
+  box-shadow: inset 0 0 0 1px var(--bs-primary);
+}
+
+.candidato-info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 576px) {
+  .candidato {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

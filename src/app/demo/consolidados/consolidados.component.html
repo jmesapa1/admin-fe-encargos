@@ -1,0 +1,383 @@
+<div class="card">
+
+  <div class="card-header">
+    <div class="d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">Monitor de consolidados</h5>
+
+      
+<div class="d-flex align-items-center gap-2 flex-wrap">
+
+        <button
+          type="button"
+          class="btn btn-outline-primary"
+          [disabled]="
+            sincronizandoActivos ||
+            sincronizandoId !== null ||
+            cargando
+          "
+          (click)="sincronizarActivos()">
+
+          @if (sincronizandoActivos) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          } @else {
+            <i class="feather icon-refresh-cw me-1"></i>
+          }
+
+          {{ sincronizandoActivos
+            ? 'Sincronizando activos...'
+            : 'Sincronizar activos' }}
+
+        </button>
+
+        <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="cargando || modalCreacionAbierto"
+        (click)="abrirCrearConsolidado()">
+        <i class="feather icon-plus me-1"></i>
+        Crear consolidado
+      </button>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="card-body">
+
+    <div class="row g-3 mb-4">
+
+      <div class="col-md-3">
+        <div class="indicador indicador-dorado">
+          Total consolidados
+          <h3>{{ resultado?.resumen?.total ?? '—' }}</h3>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="indicador indicador-azul">
+          En tránsito
+          <h3>{{ resultado?.resumen?.enTransito ?? '—' }}</h3>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="indicador indicador-naranja">
+          Pendientes sincronización
+          <h3>{{ resultado?.resumen?.pendientesSincronizacion ?? '—' }}</h3>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="indicador indicador-verde">
+          Entregados destino
+          <h3>{{ resultado?.resumen?.entregadosDestino ?? '—' }}</h3>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="border rounded p-3 mb-4">
+      <small class="text-muted">
+        Gastos de transporte registrados
+      </small>
+      <h3>
+        {{ (resultado?.resumen?.totalValorEnvio ?? 0)
+          | currency:'COP':'$':'1.0-0' }}
+      </h3>
+      <small>
+        {{ resultado?.resumen?.sinValorEnvio ?? 0 }}
+        consolidados sin costo registrado
+      </small>
+    </div>
+
+    @if (avisoSincronizacion) {
+      <div class="alert alert-warning">
+        {{ avisoSincronizacion }}
+
+        <button
+          type="button"
+          class="btn-close float-end"
+          aria-label="Cerrar aviso"
+          (click)="avisoSincronizacion = ''">
+        </button>
+      </div>
+    }
+
+    @if (mensaje) {
+      <div class="alert alert-success">
+        {{ mensaje }}
+        <button
+          class="btn-close float-end"
+          type="button"
+          aria-label="Cerrar mensaje"
+          (click)="mensaje = ''">
+        </button>
+      </div>
+    }
+
+    <div class="row g-2 mb-3">
+
+      <div class="col-md-6">
+        <label for="buscarGuia" class="form-label">
+          Buscar consolidado
+        </label>
+
+        <input
+          id="buscarGuia"
+          type="search"
+          class="form-control"
+          placeholder="Número de guía"
+          maxlength="200"
+          [(ngModel)]="search"
+          [disabled]="cargando"
+          (keyup.enter)="buscar()">
+      </div>
+
+      <div class="col-auto align-self-end">
+        <button
+          class="btn btn-primary"
+          [disabled]="cargando"
+          (click)="buscar()">
+          Buscar
+        </button>
+      </div>
+
+      <div class="col-auto align-self-end">
+        <button
+          class="btn btn-outline-secondary"
+          [disabled]="cargando"
+          (click)="limpiar()">
+          Limpiar filtros
+        </button>
+      </div>
+
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+
+      @for (filtro of filtros; track filtro.id) {
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-primary]="estado === filtro.id"
+          [class.btn-outline-secondary]="estado !== filtro.id"
+          [disabled]="cargando"
+          (click)="cambiarEstado(filtro.id)">
+          {{ filtro.nombre }}
+        </button>
+      }
+
+    </div>
+
+    @if (error) {
+      <div class="alert alert-danger">
+        {{ error }}
+      </div>
+    }
+
+    @if (cargando) {
+      <div class="text-center p-5">
+        <div class="spinner-border text-primary"></div>
+        <p class="mt-2">Cargando consolidados...</p>
+      </div>
+    } @else {
+
+      @if (resultado; as datos) {
+
+      <small class="text-muted">
+        {{ datos.paginacion.total }} consolidados encontrados
+      </small>
+
+      <div class="table-responsive mt-3">
+
+        <table class="gc-tabla-monitor table table-hover align-middle">
+
+          <thead>
+            <tr>
+              <th>Guía</th>
+              <th>Transportista</th>
+              <th>Productos</th>
+              <th>Valor envío</th>
+              <th>Estado</th>
+              <th>Progreso logístico</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (carga of datos.data; track carga.id) {
+
+              <tr>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-link p-0 fw-bold"
+                    (click)="abrirDetalleConsolidado(carga.id)">
+                    {{ carga.guia }}
+                  </button>
+                </td>
+                <td>Logistics Cargo</td>
+                <td>{{ carga.totalCompras }}</td>
+
+                <td>
+
+                  @if (costoEditando === carga.id) {
+
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      class="form-control form-control-sm"
+                      [(ngModel)]="nuevoCosto"
+                      [disabled]="guardandoCosto">
+
+                    <button
+                      type="button"
+                      class="btn btn-success btn-sm mt-1"
+                      [disabled]="guardandoCosto"
+                      (click)="guardarCosto(carga.id)">
+                      Guardar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm mt-1"
+                      [disabled]="guardandoCosto"
+                      (click)="costoEditando = null">
+                      Cancelar
+                    </button>
+
+                  } @else {
+
+                    @if (carga.valorEnvio != null) {
+                      {{ carga.valorEnvio | currency:'COP':'$':'1.0-0' }}
+                    } @else {
+                      <span class="badge bg-warning text-dark">
+                        Pendiente
+                      </span>
+                    }
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-link"
+                      [disabled]="guardandoCosto"
+                      (click)="editarCosto(carga)">
+                      Editar
+                    </button>
+                  }
+
+                </td>
+
+                <td>
+                  <span class="badge bg-primary">
+                    {{ etiquetaEstado(carga.estado) }}
+                  </span>
+
+                  @if (
+                    carga.informacionLogistica?.resumenLogistico?.estadoActual;
+                    as estadoLogistico
+                  ) {
+                    <div class="small fw-medium mt-2">
+                      {{ estadoLogistico }}
+                    </div>
+                  }
+                
+        @if (carga.informacionLogistica?.resumenLogistico?.alertaActiva; as alerta) {
+          @if (alerta.activa) {
+            <div class="gc-alerta-logistica mt-2">
+              <span class="badge bg-warning text-dark">
+                <i class="feather icon-alert-triangle me-1"></i>
+                {{ alerta.titulo }}
+              </span>
+
+              <div class="small mt-1 text-warning-emphasis">
+                {{ alerta.mensaje }}
+              </div>
+
+              <div class="small text-muted mt-1">
+                Reportado:
+                {{ alerta.fecha | date:'dd/MM/yyyy':'-0500' }}
+              </div>
+            </div>
+          }
+        }
+    </td>
+
+                <td>
+                  <small>
+                    {{ carga.progresoLogistico }}%
+                  </small>
+                  <div class="progress">
+                    <div
+                      class="progress-bar bg-success"
+                      [style.width.%]="carga.progresoLogistico">
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    [disabled]="sincronizandoActivos || sincronizandoId !== null || cargando"
+                    (click)="sincronizarConsolidado(carga)">
+
+                    <i class="feather icon-refresh-cw me-1"></i>
+
+                    {{ sincronizandoId === carga.id
+                      ? 'Sincronizando...'
+                      : 'Sincronizar' }}
+
+                  </button>
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+                <td colspan="7" class="text-center p-4">
+                  No hay consolidados para mostrar.
+                </td>
+              </tr>
+
+            }
+
+          </tbody>
+        </table>
+
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center">
+
+        <small>
+          Página {{ datos.paginacion.page }} de
+          {{ datos.paginacion.totalPaginas || 1 }}
+        </small>
+
+        <div class="d-flex gap-2">
+
+          <button
+            class="btn btn-outline-secondary btn-sm"
+            [disabled]="!datos.paginacion.tieneAnterior"
+            (click)="cambiarPagina(page - 1)">
+            Anterior
+          </button>
+
+          <button
+            class="btn btn-outline-secondary btn-sm"
+            [disabled]="!datos.paginacion.tieneSiguiente"
+            (click)="cambiarPagina(page + 1)">
+            Siguiente
+          </button>
+
+        </div>
+
+      </div>
+
+      }
+    }
+
+  </div>
+</div>

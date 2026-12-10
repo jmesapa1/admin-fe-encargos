@@ -13,6 +13,15 @@ export type EstadoConsolidado =
 
 export interface ConsolidadoHttp {
 
+  informacionLogistica?: {
+    resumenLogistico?: {
+      fechaFinalizacionTransporte?: string | null;
+      estadoActual?: string | null;
+    } | null;
+  } | null;
+
+
+
   id: string;
 
   guia: string;

@@ -1,0 +1,346 @@
+<div class="modal-header">
+
+  <div>
+    <h5 id="asociar-compra-api-title" class="modal-title">
+      Asociar compra
+    </h5>
+
+    <small class="text-muted">
+      Pedido #{{ pedidoId }}
+    </small>
+  </div>
+
+  <button
+    type="button"
+    class="btn-close"
+    aria-label="Cerrar modal"
+    (click)="cerrar()">
+  </button>
+
+</div>
+
+<div class="modal-body">
+
+  @if (cargando) {
+
+    <div class="text-center py-5">
+      <span class="spinner-border spinner-border-sm"></span>
+      <span class="ms-2">Consultando compras compatibles...</span>
+    </div>
+
+  } @else if (error) {
+
+    <div class="alert alert-danger">
+      {{ error }}
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-outline-primary"
+      (click)="cargarCandidatos()">
+      Reintentar
+    </button>
+
+  } @else {
+
+    @if (resultado; as datos) {
+
+    <div class="row g-3 mb-4">
+
+      <div class="col-md-6">
+
+        <section class="panel-comparacion">
+
+          <span class="badge bg-primary mb-3">
+            Producto de venta
+          </span>
+
+          <h6>{{ datos.productoNombre }}</h6>
+
+          <small class="text-muted">
+            Producto ID: {{ datos.productoId || 'No disponible' }}
+          </small>
+
+          <ng-container
+            *ngTemplateOutlet="galeria; context: { $implicit: venta }">
+          </ng-container>
+
+          @if (venta.error || venta.errorArchivo) {
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary mt-2"
+              (click)="cargarVenta()">
+              Reintentar fotografias
+            </button>
+          }
+
+        </section>
+
+      </div>
+
+      <div class="col-md-6">
+
+        <section class="panel-comparacion">
+
+          <span class="badge bg-secondary mb-3">
+            Producto de compra
+          </span>
+
+          @if (seleccionada; as candidato) {
+
+            <h6>
+              {{ candidato.compra.factura.productoNombre }}
+            </h6>
+
+            <small class="text-muted">
+              Producto ID:
+              {{ candidato.compra.factura.productoId || 'No disponible' }}
+            </small>
+
+            <ng-container
+              *ngTemplateOutlet="galeria; context: { $implicit: compra }">
+            </ng-container>
+
+            @if (compra.error || compra.errorArchivo) {
+
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary mt-2"
+                (click)="cargarCompra()">
+                Reintentar fotografias
+              </button>
+
+            }
+
+          } @else {
+
+            <div class="fotografia-vacia mt-3">
+
+              <i class="feather icon-package"></i>
+
+              <span>Selecciona una compra candidata</span>
+
+            </div>
+
+          }
+
+        </section>
+
+      </div>
+
+    </div>
+
+    @if (
+      venta.consultado &&
+      !venta.error &&
+      venta.imagenes.length === 0
+    ) {
+
+      <div class="alert alert-danger">
+
+        <i class="feather icon-alert-triangle me-2"></i>
+
+        El producto de venta no tiene fotografias registradas
+        en Alegra. No es posible asociarlo.
+
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-danger d-block mt-2"
+          (click)="cargarVenta()">
+          Volver a consultar
+        </button>
+
+      </div>
+
+    }
+
+    <h6 class="mb-3">
+      Compras compatibles
+      <span class="badge bg-primary ms-1">
+        {{ datos.total }}
+      </span>
+    </h6>
+
+    @if (datos.candidatos.length === 0) {
+
+      <div class="alert alert-light border">
+        No se encontraron compras compatibles disponibles.
+      </div>
+
+    } @else {
+
+      <div class="lista-candidatos">
+
+        @for (
+          candidato of datos.candidatos;
+          track candidato.compra.alegraId
+        ) {
+
+          <button
+            type="button"
+            class="candidato"
+            [class.seleccionado]="seleccionada === candidato"
+            [attr.aria-pressed]="seleccionada === candidato"
+            (click)="seleccionarCompra(candidato)">
+
+            <div class="candidato-info">
+
+              <strong>
+                Compra #{{ candidato.compra.alegraId }}
+              </strong>
+
+              <span>
+                {{ candidato.compra.factura.productoNombre }}
+              </span>
+
+              <small class="text-muted">
+                {{ candidato.compra.factura.proveedorNombre }}
+                · {{ candidato.compra.factura.fecha }}
+              </small>
+
+            </div>
+
+            <div class="text-end">
+
+              <strong>
+                {{ candidato.compra.factura.total
+                  | currency:'COP':'$':'1.0-0' }}
+              </strong>
+
+              <div>
+                <span class="badge bg-light text-dark">
+                  Coincidencia por {{ candidato.coincidencia }}
+                </span>
+              </div>
+
+            </div>
+
+          </button>
+
+        }
+
+      </div>
+
+    }
+
+    @if (puedeComparar) {
+
+      <div class="alert alert-info mt-3 mb-0">
+        Compara manualmente la referencia, el color y la talla.
+        La coincidencia no reemplaza la verificacion visual.
+      </div>
+
+    }
+
+    }
+
+  }
+
+</div>
+
+<div class="modal-footer">
+
+  <small class="text-muted me-auto">
+    Consulta y comparacion de productos
+  </small>
+
+  <button
+    type="button"
+    class="btn btn-secondary"
+    (click)="cerrar()">
+    Cerrar
+  </button>
+
+</div>
+
+<ng-template #galeria let-fotos>
+
+  <div class="mt-3">
+
+    @if (fotos.cargando) {
+
+      <div class="fotografia-vacia">
+
+        <span class="spinner-border spinner-border-sm"></span>
+        <span>Consultando fotografias...</span>
+
+      </div>
+
+    } @else if (fotos.error) {
+
+      <div class="fotografia-vacia">
+
+        <i class="feather icon-alert-circle"></i>
+        <span>{{ fotos.error }}</span>
+
+      </div>
+
+    } @else {
+
+      @if (imagenActual(fotos); as imagen) {
+
+      @if (fotos.errorArchivo) {
+
+        <div class="fotografia-vacia">
+
+          <i class="feather icon-alert-circle"></i>
+          <span>No fue posible visualizar esta fotografia.</span>
+
+        </div>
+
+      } @else {
+
+        <div class="fotografia-contenedor">
+
+          <img
+            [src]="imagen.url"
+            [alt]="imagen.nombre || 'Fotografia del producto'"
+            referrerpolicy="no-referrer"
+            (error)="imagenNoDisponible(fotos, imagen)">
+
+        </div>
+
+      }
+
+      <div class="galeria-controles">
+
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          aria-label="Fotografia anterior"
+          [disabled]="fotos.indice === 0"
+          (click)="cambiarImagen(fotos, -1)">
+          <i class="feather icon-chevron-left"></i>
+        </button>
+
+        <small>
+          {{ fotos.indice + 1 }} / {{ fotos.imagenes.length }}
+        </small>
+
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          aria-label="Fotografia siguiente"
+          [disabled]="fotos.indice >= fotos.imagenes.length - 1"
+          (click)="cambiarImagen(fotos, 1)">
+          <i class="feather icon-chevron-right"></i>
+        </button>
+
+      </div>
+
+    } @else {
+
+      <div class="fotografia-vacia">
+
+        <i class="feather icon-image"></i>
+        <span>Sin fotografias registradas</span>
+
+      </div>
+
+      }
+
+    }
+
+  </div>
+
+</ng-template>

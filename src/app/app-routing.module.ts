@@ -24,6 +24,15 @@ const routes: Routes = [
           import('./demo/pedidos/pedidos.component')
       },
       {
+        path: 'consolidados',
+        loadComponent: () =>
+          import('./demo/consolidados/consolidados.component')
+            .then(m => m.ConsolidadosComponent),
+        data: {
+          titulo: 'Gestión de consolidados'
+        }
+      },
+      {
         path: 'home',
         loadComponent: () =>
           import('./components/proximamente/proximamente.component')

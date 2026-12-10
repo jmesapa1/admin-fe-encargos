@@ -1,0 +1,212 @@
+<div class="modal-header">
+
+  <div>
+
+    <h5 id="generar-compra-api-title" class="modal-title">
+      Generar factura de compra
+    </h5>
+
+    <small class="text-muted">
+      Pedido #{{ pedido.alegraId }}
+    </small>
+
+  </div>
+
+  <button
+    type="button"
+    class="btn-close"
+    aria-label="Cerrar"
+    [disabled]="generando"
+    (click)="cerrar()">
+  </button>
+
+</div>
+
+<form [formGroup]="formulario" (ngSubmit)="generar()">
+
+  <div class="modal-body">
+
+    <div class="border rounded p-3 mb-3">
+
+      <small class="text-muted">Cliente</small>
+
+      <div class="fw-semibold mb-3">
+        {{ pedido.factura.clienteNombre }}
+      </div>
+
+      <small class="text-muted">Producto</small>
+
+      <div class="fw-bold">
+        {{ pedido.factura.productoNombre }}
+      </div>
+
+      <small class="text-muted">
+        Producto ID: {{ pedido.factura.productoId }}
+        · Cantidad: {{ cantidad }}
+      </small>
+
+    </div>
+
+    @if (cargando) {
+
+      <div class="text-center py-4">
+        <span class="spinner-border spinner-border-sm"></span>
+        <span class="ms-2">Consultando datos...</span>
+      </div>
+
+    } @else {
+
+      @if (error) {
+
+        <div class="alert alert-warning">
+          {{ error }}
+        </div>
+
+      }
+
+      @if (!fotoDisponible && !requiereRevision) {
+
+        <div class="alert alert-warning">
+
+          No se ha confirmado una fotografia del producto.
+          Verifica las imagenes en Alegra antes de generar la compra.
+
+          <button
+            class="btn btn-sm btn-outline-warning d-block mt-2"
+            type="button"
+            [disabled]="generando"
+            (click)="cargarDatos()">
+            Volver a consultar
+          </button>
+
+        </div>
+
+      }
+
+      @if (proveedores.length === 0) {
+
+        <div class="alert alert-info">
+          No hay proveedores activos disponibles.
+        </div>
+
+      }
+
+      <div class="mb-3">
+
+        <label for="gc-proveedor" class="form-label">
+          Proveedor
+        </label>
+
+        <select
+          id="gc-proveedor"
+          class="form-select"
+          formControlName="proveedorId">
+
+          <option value="">
+            Seleccionar proveedor
+          </option>
+
+          @for (
+            proveedor of proveedores;
+            track proveedor.alegraId
+          ) {
+
+            <option [value]="proveedor.alegraId">
+              {{ proveedor.nombre }}
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+      <div class="mb-3">
+
+        <label for="gc-valor" class="form-label">
+          Valor unitario de compra (COP)
+        </label>
+
+        <div class="input-group">
+
+          <span class="input-group-text">$</span>
+
+          <input
+            id="gc-valor"
+            type="number"
+            min="1"
+            step="1"
+            class="form-control"
+            formControlName="valorCompra"
+            placeholder="Ingresar valor">
+
+        </div>
+
+      </div>
+
+      <div class="border rounded bg-light p-3 mb-3">
+
+        <small class="text-muted">
+          Total estimado de compra
+        </small>
+
+        <h4 class="mb-1">
+          {{ totalCompra | currency:'COP':'$':'1.0-0' }}
+        </h4>
+
+        <small>
+          Cantidad: {{ cantidad }}
+        </small>
+
+      </div>
+
+      <div class="form-check">
+
+        <input
+          id="gc-confirmado"
+          type="checkbox"
+          class="form-check-input"
+          formControlName="confirmado">
+
+        <label
+          for="gc-confirmado"
+          class="form-check-label">
+
+          Confirmo que el proveedor, el producto y el valor
+          de compra son correctos.
+
+        </label>
+
+      </div>
+
+    }
+
+  </div>
+
+  <div class="modal-footer">
+
+    <button
+      type="button"
+      class="btn btn-secondary"
+      [disabled]="generando"
+      (click)="cerrar()">
+      Cerrar
+    </button>
+
+    <button
+      type="submit"
+      class="btn btn-primary"
+      [disabled]="!puedeGenerar">
+
+      @if (generando) {
+        <span class="spinner-border spinner-border-sm me-2"></span>
+        Generando factura...
+      } @else {
+        Generar factura
+      }
+
+    </button>
+
+  </div>
+
+</form>

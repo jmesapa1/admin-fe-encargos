@@ -1,0 +1,29 @@
+
+.resumen-compra {
+  display: grid;
+  gap: 5px;
+  padding: 16px;
+  border: 1px solid #dce3ea;
+  border-radius: 8px;
+
+  strong {
+    margin-bottom: 8px;
+  }
+
+  small {
+    color: #64748b;
+  }
+}
+
+.valor-compra {
+  padding: 20px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+
+  h2 {
+    color: #15803d;
+    font-weight: 700;
+    margin: 4px 0;
+  }
+}

@@ -34,6 +34,13 @@ export const NavigationItems: NavigationItem[] = [
         icon: 'feather icon-clipboard'
       },
       {
+        id: 'consolidados',
+        title: 'Consolidados',
+        type: 'item',
+        url: '/consolidados',
+        icon: 'feather icon-package'
+      },
+      {
         id: 'dashboard',
         title: 'Dashboard',
         type: 'item',

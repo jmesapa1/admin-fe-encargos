@@ -1,0 +1,131 @@
+<div class="modal-header">
+
+  <div>
+    <h4 class="modal-title" id="avance-logistico-title">
+      Actualizar seguimiento
+    </h4>
+    <small class="text-muted">
+      Pedido #{{ fila.id }}
+    </small>
+  </div>
+
+  <button
+    type="button"
+    class="btn-close"
+    aria-label="Cerrar"
+    [disabled]="procesando"
+    (click)="cerrar()">
+  </button>
+
+</div>
+
+<div class="modal-body">
+
+  <div class="border rounded p-3">
+
+    <small class="text-muted">Cliente</small>
+    <div class="fw-bold mb-3">
+      {{ fila.clienteNombre }}
+    </div>
+
+    <small class="text-muted">Producto</small>
+    <div class="fw-bold mb-3">
+      {{ fila.producto }}
+    </div>
+
+    <small class="text-muted">Proveedor</small>
+    <div class="fw-bold">
+      {{ fila.proveedorNombre }}
+    </div>
+
+  </div>
+
+  <div class="row align-items-center text-center mt-4">
+
+    <div class="col">
+      <small class="text-muted d-block mb-2">
+        Estado actual
+      </small>
+
+      <span
+        class="badge p-2"
+        [style.background]="estadoVisual(fila.estadoSeguimiento).color"
+        [style.color]="estadoVisual(fila.estadoSeguimiento).texto">
+        {{ estadoVisual(fila.estadoSeguimiento).nombre }}
+      </span>
+    </div>
+
+    <div class="col-auto">
+      <i class="feather icon-arrow-right"></i>
+    </div>
+
+    <div class="col">
+      <small class="text-muted d-block mb-2">
+        Nuevo estado
+      </small>
+
+      <span
+        class="badge p-2"
+        [style.background]="estadoVisual(destino.estado).color"
+        [style.color]="estadoVisual(destino.estado).texto">
+        {{ destino.nombre }}
+      </span>
+    </div>
+
+  </div>
+
+  <div class="alert alert-info mt-4">
+    El seguimiento se actualizará en el pedido y
+    en su compra asociada.
+  </div>
+
+  <div class="form-check mt-3">
+
+    <input
+      id="confirmarAvance"
+      type="checkbox"
+      class="form-check-input"
+      [(ngModel)]="confirmado"
+      [disabled]="procesando || requiereActualizar">
+
+    <label
+      class="form-check-label"
+      for="confirmarAvance">
+      Confirmo que el nuevo estado es correcto.
+    </label>
+
+  </div>
+
+  @if (error) {
+    <div class="alert alert-danger mt-3" role="alert">
+      {{ error }}
+    </div>
+  }
+
+</div>
+
+<div class="modal-footer">
+
+  <button
+    type="button"
+    class="btn btn-secondary"
+    (click)="cerrar()"
+    [disabled]="procesando">
+    Cerrar
+  </button>
+
+  <button
+    type="button"
+    class="btn btn-primary"
+    (click)="confirmar()"
+    [disabled]="!confirmado || procesando || requiereActualizar">
+
+    @if (procesando) {
+      Procesando...
+    } @else {
+      Confirmar estado
+    }
+
+  </button>
+
+</div>

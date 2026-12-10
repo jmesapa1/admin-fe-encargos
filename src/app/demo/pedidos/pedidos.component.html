@@ -251,13 +251,30 @@
         [hidHeader]="true"
         cardClass="order-card bg-c-yellow-siste">
 
-        <h6 class="text-white text-center">
-          <b>Saldo p. entregados</b>
-        </h6>
+        <button
+          type="button"
+          class="w-100 text-white border-0 p-0"
+          style="background: transparent; display: block; font: inherit;"
+          [attr.aria-expanded]="mostrarEntregadosConSaldo"
+          (click)="alternarEntregadosConSaldo()">
 
-        <h4 class="m-b-0 text-center text-white">
-          ${{ indicadores.saldoPedidosEntregados | number }}
-        </h4>
+          <h6 class="text-white text-center">
+            <b>Saldo p. entregados</b>
+          </h6>
+
+          <h4 class="m-b-0 text-center text-white">
+
+            @if (cargandoAlertasFinancieras) {
+              ...
+            } @else if (errorAlertasFinancieras) {
+              —
+            } @else if (alertasFinancieras) {
+              ${{ alertasFinancieras.saldoTotal | number }}
+            }
+
+          </h4>
+
+          </button>
 
       </app-card>
     </div>
@@ -267,6 +284,656 @@
 }
 
 
+
+
+<div class="gc-alertas-recepcion mb-3">
+
+  <button
+    type="button"
+    class="btn btn-outline-warning text-dark"
+    [class.active]="mostrarAlertasRecepcion"
+    [attr.aria-pressed]="mostrarAlertasRecepcion"
+    (click)="mostrarSaldosVencidos = false; mostrarEntregadosConSaldo = false; alternarAlertasRecepcionGC()">
+
+    <i class="feather icon-alert-triangle me-1"></i>
+
+    Recepciones pendientes (+5 días)
+
+    @if (alertasRecepcionCargando) {
+
+      <span class="spinner-border spinner-border-sm ms-1"></span>
+
+    } @else if (alertasRecepcionError) {
+
+      <span class="ms-1">—</span>
+
+    } @else if (alertasRecepcionConsultadas) {
+
+      <span class="badge bg-warning text-dark ms-1">
+        {{ alertasRecepcionGC.length }}
+      </span>
+
+    }
+
+  </button>
+
+  <button
+    type="button"
+    class="btn btn-outline-danger ms-2"
+    [class.active]="mostrarEntregadosConSaldo && !mostrarAlertasRecepcion"
+    (click)="alternarEntregadosConSaldo()">
+
+    <i class="feather icon-credit-card me-1"></i>
+
+    Entregados con saldo
+
+    @if (cargandoAlertasFinancieras) {
+
+      <span class="badge bg-secondary ms-1">...</span>
+
+    } @else if (errorAlertasFinancieras) {
+
+      <span class="badge bg-secondary ms-1">!</span>
+
+    } @else {
+
+      <span class="badge bg-danger ms-1">
+        {{ alertasFinancieras?.total ?? 0 }}
+      </span>
+
+    }
+
+  </button>
+
+  <button
+    type="button"
+    class="btn btn-outline-danger ms-2"
+    [class.active]="mostrarSaldosVencidos"
+    (click)="alternarSaldosVencidos()">
+
+    <i class="feather icon-clock me-1"></i>
+
+    Saldos vencidos en bodega (+8 días)
+
+    @if (cargandoSaldosVencidos) {
+
+      <span class="badge bg-secondary ms-1">...</span>
+
+    } @else if (errorSaldosVencidos) {
+
+      <span class="badge bg-secondary ms-1">!</span>
+
+    } @else {
+
+      <span class="badge bg-danger ms-1">
+        {{ saldosVencidos?.total ?? 0 }}
+      </span>
+
+    }
+
+  </button>
+
+
+
+
+
+  @if (alertasRecepcionError && !mostrarAlertasRecepcion) {
+    <small class="text-danger d-block mt-1">
+      {{ alertasRecepcionError }}
+    </small>
+  }
+
+</div>
+
+@if (mostrarAlertasRecepcion) {
+
+  <section class="border rounded p-3 mb-3">
+
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-2 mb-3">
+
+      <div>
+        <h6 class="mb-1">
+          Pedidos que requieren revisión
+        </h6>
+
+        <small class="text-muted">
+          Consolidados entregados hace cinco días o más,
+          sin recepción individual confirmada.
+        </small>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="alertasRecepcionCargando"
+        (click)="cargarAlertasRecepcionGC()">
+
+        <i class="feather icon-refresh-cw me-1"></i>
+        Actualizar
+
+      </button>
+
+    </div>
+
+    @if (alertasRecepcionCargando) {
+
+      <div class="text-center py-3">
+        Consultando pedidos pendientes...
+      </div>
+
+    } @else if (alertasRecepcionError) {
+
+      <div class="alert alert-warning">
+        {{ alertasRecepcionError }}
+      </div>
+
+    } @else {
+
+      <div class="table-responsive">
+
+        <table class="table table-hover align-middle">
+
+          <thead>
+            <tr>
+              <th>Pedido</th>
+              <th>Producto</th>
+              <th>Consolidado</th>
+              <th>Fecha entrega</th>
+              <th>Sin recibir</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (alerta of alertasRecepcionGC;
+                  track alerta.pedidoId) {
+
+              <tr>
+                <td class="fw-bold">
+                  #{{ alerta.pedidoId }}
+                </td>
+
+                <td>{{ alerta.producto }}</td>
+
+                <td>{{ alerta.consolidadoId }}</td>
+
+                <td class="text-nowrap">
+                  {{ alerta.fechaEntregaConsolidado
+                    | date:'dd/MM/yyyy':'-0500' }}
+                </td>
+
+                <td>
+                  <span class="badge bg-warning text-dark">
+                    {{ alerta.diasSinRecepcion }} días
+                  </span>
+                </td>
+
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary"
+                    (click)="verDetallePedidoMonitor(alerta.pedidoId)">
+                    Revisar pedido
+                  </button>
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+                <td colspan="6"
+                    class="text-center text-muted py-4">
+
+                  No hay pedidos con recepción vencida.
+
+                </td>
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+    }
+
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      (click)="alternarAlertasRecepcionGC()">
+
+      Volver a todos los pedidos
+
+    </button>
+
+  </section>
+
+} @else {
+
+
+
+@if (mostrarSaldosVencidos) {
+
+  <div class="border rounded p-3 mb-3">
+
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-2 mb-3">
+
+      <div>
+
+        <h5 class="mb-1">
+
+          <i class="feather icon-clock text-danger me-2"></i>
+
+          Saldos vencidos en bodega
+
+        </h5>
+
+        <small class="text-muted">
+
+          Pedidos que superaron el plazo de 8 días
+          calendario desde su recepción en bodega.
+
+        </small>
+
+      </div>
+
+      <div class="d-flex gap-2">
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          [disabled]="cargandoSaldosVencidos"
+          (click)="consultarSaldosVencidos()">
+
+          <i class="feather icon-refresh-cw me-1"></i>
+          Actualizar
+
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          (click)="mostrarSaldosVencidos = false">
+
+          Volver a pedidos
+
+        </button>
+
+      </div>
+
+    </div>
+
+    @if (cargandoSaldosVencidos) {
+
+      <div class="text-center p-4">
+
+        Consultando saldos vencidos...
+
+      </div>
+
+    } @else if (errorSaldosVencidos) {
+
+      <div class="alert alert-warning">
+        {{ errorSaldosVencidos }}
+      </div>
+
+    } @else if (saldosVencidos) {
+
+      @if (saldosVencidos.total === 0) {
+
+        <div class="alert alert-success mb-0">
+
+          <i class="feather icon-check-circle me-2"></i>
+
+          No hay pedidos con saldos vencidos en bodega.
+
+        </div>
+
+      } @else {
+
+        <div class="alert alert-danger">
+
+          <strong>
+            {{ saldosVencidos.total }} pedidos superaron
+            su plazo de pago.
+          </strong>
+
+          <div class="mt-1">
+
+            Saldo total vencido:
+
+            <strong>
+              ${{ saldosVencidos.saldoTotal | number }}
+            </strong>
+
+          </div>
+
+        </div>
+
+        <div class="table-responsive">
+
+          <table class="table table-hover align-middle">
+
+            <thead>
+
+              <tr>
+                <th>Pedido</th>
+                <th>Cliente</th>
+                <th>Producto</th>
+                <th>Recepción bodega</th>
+                <th>Fecha límite</th>
+                <th>Días en bodega</th>
+                <th>Días de retraso</th>
+                <th>Saldo pendiente</th>
+                <th>Acciones</th>
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              @for (
+                alerta of saldosVencidos.alertas;
+                track alerta.pedidoId
+              ) {
+
+                <tr>
+
+                  <td>
+
+                    <button
+                      type="button"
+                      class="btn btn-link fw-bold p-0"
+                      (click)="verDetallePedidoMonitor(alerta.pedidoId)">
+
+                      #{{ alerta.numeroPedido }}
+
+                    </button>
+
+                  </td>
+
+                  <td>{{ alerta.cliente }}</td>
+
+                  <td>{{ alerta.producto }}</td>
+
+                  <td class="text-nowrap">
+
+                    {{ formatearFechaVencimiento(alerta.fechaRecepcion) }}
+
+                  </td>
+
+                  <td class="text-nowrap">
+
+                    {{ formatearFechaVencimiento(alerta.fechaLimitePago) }}
+
+                  </td>
+
+                  <td>
+
+                    {{ alerta.diasEnBodega }} días
+
+                  </td>
+
+                  <td>
+
+                    <span class="badge bg-danger text-nowrap">
+
+                      {{ alerta.diasRetraso }}
+                      {{ alerta.diasRetraso === 1 ? 'día' : 'días' }}
+
+                    </span>
+
+                  </td>
+
+                  <td class="text-danger fw-bold text-nowrap">
+
+                    ${{ alerta.saldo | number }}
+
+                  </td>
+
+                  <td>
+
+                    <div class="d-flex flex-wrap gap-2">
+
+                      <button
+                        type="button"
+                        class="btn btn-outline-secondary btn-sm"
+                        (click)="verDetallePedidoMonitor(alerta.pedidoId)">
+
+                        Ver detalle
+
+                      </button>
+
+                      @if (alerta.estadoFactura === 'open') {
+
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-abonar-monitor"
+                          [disabled]="
+                            cargandoPagoFinanciero ||
+                            modalAbonoAbierto ||
+                            cargandoMonitor ||
+                            pagosPendientesVerificacion.has(alerta.pedidoId)
+                          "
+                          (click)="abonarPedidoEntregado(alerta)">
+
+                          <i class="feather icon-credit-card me-1"></i>
+                          Abonar
+
+                        </button>
+
+                      }
+
+                    </div>
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+
+    }
+
+  </div>
+
+} @else if (mostrarEntregadosConSaldo) {
+
+
+  <div class="border rounded p-3 mb-3">
+
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-2 mb-3">
+
+      <div>
+        <h5 class="mb-1">
+          <i class="feather icon-alert-triangle text-warning me-2"></i>
+          Pedidos entregados con saldo
+        </h5>
+
+        <small class="text-muted">
+          Pedidos entregados al cliente que aún tienen un saldo de venta pendiente.
+        </small>
+      </div>
+
+      <div class="d-flex gap-2">
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          [disabled]="cargandoAlertasFinancieras"
+          (click)="consultarAlertasFinancieras()">
+
+          <i class="feather icon-refresh-cw me-1"></i>
+          Actualizar
+
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          (click)="mostrarEntregadosConSaldo = false">
+          Volver a pedidos
+        </button>
+
+      </div>
+
+    </div>
+
+    @if (cargandoAlertasFinancieras) {
+
+      <div class="text-center p-4">
+        Consultando pedidos...
+      </div>
+
+    } @else if (errorAlertasFinancieras) {
+
+      <div class="alert alert-warning">
+        {{ errorAlertasFinancieras }}
+      </div>
+
+    } @else if (alertasFinancieras) {
+
+      @if (alertasFinancieras.total === 0) {
+
+        <div class="alert alert-success mb-0">
+
+          <i class="feather icon-check-circle me-2"></i>
+
+          No hay pedidos entregados con saldo pendiente.
+
+        </div>
+
+      } @else {
+
+        <div class="alert alert-warning">
+
+          <strong>{{ alertasFinancieras.total }} pedidos requieren revisión.</strong>
+
+          <div class="mt-1">
+            Saldo total pendiente:
+            <strong>
+              ${{ alertasFinancieras.saldoTotal | number }}
+            </strong>
+          </div>
+
+        </div>
+
+        <div class="table-responsive">
+
+          <table class="table table-hover align-middle">
+
+            <thead>
+              <tr>
+                <th>Pedido</th>
+                <th>Cliente</th>
+                <th>Producto</th>
+                <th>Fecha entrega</th>
+                <th>Valor venta</th>
+                <th>Saldo pendiente</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              @for (alerta of alertasFinancieras.alertas; track alerta.pedidoId) {
+
+                <tr>
+
+                  <td>
+                    <button
+                      type="button"
+                      class="btn btn-link fw-bold p-0"
+                      (click)="verDetallePedidoMonitor(alerta.pedidoId)">
+                      #{{ alerta.numeroPedido }}
+                    </button>
+                  </td>
+
+                  <td>{{ alerta.cliente }}</td>
+
+                  <td>{{ alerta.producto }}</td>
+
+                  <td>
+                    @if (alerta.fechaEntrega) {
+                      {{ alerta.fechaEntrega | date:'dd/MM/yyyy':'-0500' }}
+                    } @else {
+                      —
+                    }
+                  </td>
+
+                  <td>
+                    ${{ alerta.valorVenta | number }}
+                  </td>
+
+                  <td class="text-danger fw-bold">
+                    ${{ alerta.saldo | number }}
+                  </td>
+
+                  <td>
+
+                    <div class="d-flex flex-wrap gap-2">
+
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        (click)="verDetallePedidoMonitor(alerta.pedidoId)">
+                        Ver detalle
+                      </button>
+
+                      @if (alerta.estadoFactura === 'open') {
+
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-abonar-monitor"
+                          [disabled]="
+                            cargandoPagoFinanciero ||
+                            modalAbonoAbierto ||
+                            cargandoMonitor ||
+                            pagosPendientesVerificacion.has(alerta.pedidoId)
+                          "
+                          (click)="abonarPedidoEntregado(alerta)">
+
+                          <i class="feather icon-credit-card me-1"></i>
+                          Abonar
+
+                        </button>
+
+                      }
+
+                    </div>
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+
+    }
+
+  </div>
+
+} @else {
 
 <!-- Buscador y filtros del monitor -->
 
@@ -662,6 +1329,24 @@
 
           </button>
 
+          @if (alertaRecepcionPedidoGC(fila.id); as alerta) {
+
+            <div class="gc-alerta-recepcion-fila mt-2">
+
+              <span class="badge bg-warning text-dark"
+                [title]="alerta.mensaje">
+
+                <i class="feather icon-alert-triangle me-1"></i>
+
+                {{ alerta.diasSinRecepcion }} días sin recibir
+
+              </span>
+
+            </div>
+          }
+
+
+
           @if (fila.estadoRelacionCompra === 'SIN_ASOCIAR') {
             <div class="asociacion-monitor">
               <span
@@ -676,7 +1361,11 @@
                 Sin asociar
 
               </span>
-            </div>
+
+
+
+
+</div>
           }
 
         </td>
@@ -845,6 +1534,32 @@
 
         <!-- Acciones -->
         <td>
+
+          @if (obtenerAvanceMonitor(fila); as avance) {
+
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-sm mb-1"
+              (click)="avanzarLogisticaMonitor(fila, avance)">
+              <i class="feather icon-truck me-1"></i>
+              {{ etiquetaAvanceLogistico(avance) }}
+            </button>
+
+          }
+
+
+
+          @if (puedeRealizarCompraMonitor(fila)) {
+            <button
+              type="button"
+              class="btn btn-outline-success btn-sm mb-1"
+              (click)="realizarCompraMonitor(fila)">
+              <i class="feather icon-shopping-cart me-1"></i>
+              Realizar compra
+            </button>
+          }
+
+
           @if (
             pagosPendientesVerificacion.has(fila.pedido.alegraId)
           ) {
@@ -885,9 +1600,55 @@
             <small class="text-muted">No disponible</small>
 
           }
+
+          @if (fila.estadoRelacionCompra === 'SIN_ASOCIAR') {
+
+            <div class="d-flex flex-column gap-1 mt-2">
+
+
+
+
+
+            </div>
+
+          }
+
+
+          @if (fila.estadoRelacionCompra === 'SIN_ASOCIAR') {
+
+            <div class="d-flex flex-column gap-1 mt-2">
+
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary mt-1"
+                [disabled]="!puedeAbrirAsociacionMonitor(fila)"
+                (click)="$event.stopPropagation(); abrirAsociacionMonitor(fila)">
+
+                <i class="feather icon-link me-1"></i>
+
+                Asociar compra
+
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-success mt-1"
+                [disabled]="!puedeGenerarCompraMonitor(fila)"
+                (click)="$event.stopPropagation(); generarCompraMonitor(fila)">
+
+                <i class="feather icon-file-plus me-1"></i>
+
+                Generar factura
+
+              </button>
+
+            </div>
+
+          }
+
         </td>
 
-      </tr>
+</tr>
 
     } @empty {
       <tr>
@@ -991,5 +1752,10 @@
       </div>
     </div>
 
-  </app-card>
+
+}
+
+}
+
+</app-card>
 </div>
