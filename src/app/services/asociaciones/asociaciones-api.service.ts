@@ -25,6 +25,18 @@ export class AsociacionesApiService {
   private readonly url =
     `${environment.apiBaseUrl}/asociaciones`;
 
+  asociar(pedidoId: string, compraId: string): Observable<void> {
+    return this.http
+      .post<{ success: boolean; message?: string }>(
+        `${this.url}/asociar`, { pedidoId, compraId }
+      )
+      .pipe(map(respuesta => {
+        if (respuesta?.success !== true) {
+          throw new Error(respuesta?.message || 'No fue posible guardar la asociación.');
+        }
+      }));
+  }
+
   obtenerCandidatos(
     pedidoId: string
   ): Observable<AsociacionCandidatos> {

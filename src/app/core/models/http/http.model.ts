@@ -30,8 +30,66 @@ import type {
 
 // Entidades HTTP.
 
+export interface CreditoAplicadoHttp {
+
+  aplicacionId: string;
+
+  notaCreditoId: string;
+
+  numeroNotaCredito: string;
+
+  facturasOrigenIds: string[];
+  metodosPagoOrigen?: string[];
+  metodoPagoOrigen?: string | null;
+
+  fecha: string | null;
+
+  fechaNotaCredito: string;
+
+  estado: string;
+
+  valorAplicado: number;
+
+  contabilizado: boolean;
+
+}
+
+export interface NotaCreditoOrigenHttp {
+
+  notaCreditoId: string;
+
+  numeroNotaCredito: string;
+
+  fecha: string;
+
+  estado: string;
+
+  valorAcreditado: number;
+
+  saldoDisponible: number;
+
+  saldoDisponibleIndividual?: number;
+  valorPendienteDevolucion?: number;
+
+  valorTrasladado?: number;
+
+  facturasDestinoIds?: string[];
+
+}
+
 export type PedidoHttp =
-  PedidoConPagos<FechaHttp>;
+  PedidoConPagos<FechaHttp> & {
+    contactoCliente?: {
+      identificacion: string | null;
+      celular: string | null;
+      correo: string | null;
+    } | null;
+
+    creditosAplicados?: CreditoAplicadoHttp[];
+
+    notasCreditoOrigen?: NotaCreditoOrigenHttp[];
+
+  };
 
 export type CompraHttp =
   CompraConPagos<FechaHttp>;

@@ -15,6 +15,10 @@ export function obtenerResumenFinanciero(
 
   const resumen = entidad.resumenPagos;
 
+  const totalConciliado =
+    resumen.totalConciliado ??
+    resumen.totalRegistrado;
+
   return {
 
     total: factura.total,
@@ -33,8 +37,8 @@ export function obtenerResumenFinanciero(
       resumen.historialCompleto,
 
     diferenciaHistorial:
-      factura.totalPagado -
-      resumen.totalRegistrado
+      Math.round(factura.totalPagado * 100) / 100 -
+      Math.round(totalConciliado * 100) / 100
 
   };
 

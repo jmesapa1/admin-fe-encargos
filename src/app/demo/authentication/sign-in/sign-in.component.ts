@@ -50,10 +50,16 @@ export default class SignInComponent {
 
     try {
 
-      await this.authService.iniciarSesion(
+      const credencial = await this.authService.iniciarSesion(
         this.email,
         this.password
       );
+
+      const { claims } = await credencial.user.getIdTokenResult();
+      if (claims['bodega'] === true && claims['admin'] !== true) {
+        await this.router.navigate(['/llegada-pedidos']);
+        return;
+      }
 
       await firstValueFrom(
         this.http.get(
@@ -77,7 +83,7 @@ export default class SignInComponent {
 
         if (error.status === 401 || error.status === 403) {
           this.mensajeError =
-            'No tienes permisos para acceder al administrador.';
+            'Tu cuenta no tiene permiso de Bodega ni de administrador.';
         } else {
           this.mensajeError =
             'No fue posible validar el acceso con el servidor.';

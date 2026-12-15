@@ -347,6 +347,53 @@ export class DetallePedidoApiComponent implements OnInit {
 
   pedidosPendientesExpandido = false;
 
+  abrirPedidoOrigen(pedidoId: string): void {
+
+    const id = String(pedidoId ?? '').trim();
+
+    if (
+      !id ||
+      id === this.pedidoId ||
+      this.cargando ||
+      this.cargandoLogistica
+    ) {
+      return;
+    }
+
+    const permitido =
+      (this.detalle?.pedido.creditosAplicados ?? [])
+        .some(credito =>
+          credito.facturasOrigenIds.includes(id)
+        );
+
+    if (!permitido) return;
+
+    const referencia = this.modalService.open(
+      DetallePedidoApiComponent,
+      {
+        size: 'xl',
+        centered: true,
+        scrollable: true,
+        backdrop: 'static',
+        ariaLabelledBy: 'detalle-pedido-api-title'
+      }
+    );
+
+    const componente: DetallePedidoApiComponent =
+      referencia.componentInstance;
+
+    componente.pedidoId = id;
+
+    componente.pedidosMonitor = this.pedidosMonitor;
+
+    componente.pedidosFaltaComprar =
+      this.pedidosFaltaComprar;
+
+    componente.onConsolidadoActualizado =
+      this.onConsolidadoActualizado;
+
+  }
+
   seleccionarPedido(pedidoId: string): void {
 
     const id = pedidoId?.trim();

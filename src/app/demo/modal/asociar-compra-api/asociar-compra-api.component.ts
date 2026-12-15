@@ -83,6 +83,8 @@ export class AsociarCompraApiComponent implements OnInit {
   compra = crearEstadoFotografias();
 
   cargando = false;
+  asociando = false;
+  errorAsociacion: string | null = null;
   error: string | null = null;
 
   ngOnInit(): void {
@@ -145,12 +147,14 @@ export class AsociarCompraApiComponent implements OnInit {
   seleccionarCompra(candidato: CompraCandidata): void {
 
     if (
+      this.asociando ||
       !this.resultado?.candidatos.includes(candidato) ||
       this.seleccionada === candidato
     ) {
       return;
     }
 
+    this.errorAsociacion = null;
     this.seleccionada = candidato;
 
     this.cargarCompra();
@@ -267,8 +271,31 @@ export class AsociarCompraApiComponent implements OnInit {
       !this.compra.errorArchivo;
   }
 
+  confirmarAsociacion(): void {
+    const candidata = this.seleccionada;
+    if (!candidata || !this.puedeComparar || this.asociando) return;
+
+    this.asociando = true;
+    this.errorAsociacion = null;
+
+    this.asociacionesApi.asociar(this.pedidoId, candidata.compra.alegraId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.modal.close('asociada'),
+        error: (error: unknown) => {
+          this.asociando = false;
+          const mensaje = error instanceof HttpErrorResponse
+            ? error.error?.message
+            : error instanceof Error ? error.message : null;
+          this.errorAsociacion = typeof mensaje === 'string'
+            ? mensaje
+            : 'No fue posible guardar la asociación.';
+        }
+      });
+  }
+
   cerrar(): void {
-    this.modal.dismiss('cerrar');
+    if (!this.asociando) this.modal.dismiss('cerrar');
   }
 
 }

@@ -34,7 +34,13 @@ export class ComprasApiService {
         }
       })
       .pipe(
-        map(response => response.data)
+        map(response => response.data.filter(({ factura }) => {
+          const productoId = String(factura?.productoId ?? '').trim();
+          const nombre = String(factura?.productoNombre ?? '').trim().toUpperCase();
+          const esPrestamo = productoId === '1055' ||
+            (!productoId && (nombre === 'PRESTAMO' || nombre === 'PRÉSTAMO'));
+          return !esPrestamo;
+        }))
       );
   }
 

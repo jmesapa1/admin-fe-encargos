@@ -34,11 +34,46 @@ export const NavigationItems: NavigationItem[] = [
         icon: 'feather icon-clipboard'
       },
       {
+        id: 'compras',
+        title: 'Compras',
+        type: 'item',
+        url: '/compras',
+        icon: 'feather icon-box'
+      },
+      {
+        id: 'obligaciones-mensuales',
+        title: 'Obligaciones',
+        icon: 'feather icon-credit-card',
+        type: 'item',
+        url: '/obligaciones-mensuales'
+      },
+      {
+        id: 'ingresos-gastos',
+        title: 'Ingresos y gastos',
+        type: 'item',
+        url: '/ingresos-gastos',
+        icon: 'feather icon-credit-card'
+      },
+      {
+        id: 'llegada-pedidos',
+        title: 'Llegada de pedidos',
+        type: 'item',
+        url: '/llegada-pedidos',
+        icon: 'feather icon-package'
+      },
+      {
         id: 'consolidados',
         title: 'Consolidados',
         type: 'item',
         url: '/consolidados',
         icon: 'feather icon-package'
+      },
+      {
+        id: 'novedades',
+        title: 'Novedades',
+        type: 'item',
+        url: '/novedades',
+        icon: 'feather icon-alert-triangle'
       },
       {
         id: 'dashboard',
@@ -52,7 +87,7 @@ export const NavigationItems: NavigationItem[] = [
         title: 'Control de gastos',
         type: 'item',
         url: '/control-gastos',
-        icon: 'feather icon-dollar-sign'
+        icon: 'feather icon-pie-chart'
       }
     ]
   }

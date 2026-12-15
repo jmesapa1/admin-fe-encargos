@@ -1,0 +1,267 @@
+<main class="gerencia">
+  <header class="cabecera">
+    <div><p>Los Encargos de Salomón</p><h1>Dashboard gerencial</h1></div>
+    <span class="piloto">{{ vista() <= 0 ? 'Firestore · Cifras preliminares' : 'Piloto · Proyecciones simuladas' }}</span>
+  </header>
+
+  <section class="filtros" aria-label="Filtros del informe">
+    <label>Año<select [value]="anio()" (change)="anio.set(+$any($event.target).value)"><option value="2026">2026</option><option value="2025">2025</option></select></label>
+    <label>Mes<select [value]="mes()" (change)="mes.set(+$any($event.target).value)">
+      @for (nombre of meses; track nombre; let i = $index) { <option [value]="i" [selected]="i === mes()">{{ nombre }}</option> }
+    </select></label>
+    @if (vista() > 0) {
+    <label>Línea de producto<select [value]="linea()" (change)="linea.set($any($event.target).value)">
+      <option value="">Todas</option>
+      @for (nombre of lineas; track nombre) { <option [value]="nombre">{{ nombre }}</option> }
+    </select></label>
+    <label>Tipo de cliente<select [value]="cliente()" (change)="cliente.set($any($event.target).value)">
+      <option value="">Todos</option><option value="nuevo">Primera compra</option><option value="recurrente">Recurrente</option>
+    </select></label>
+    }
+  </section>
+
+  <nav aria-label="Vistas gerenciales">
+    <button type="button" [attr.aria-pressed]="vista() === -1" (click)="cambiarVista(-1)">Resumen</button>
+    @for (nombre of vistas; track nombre; let i = $index) {
+      <button type="button" [attr.aria-pressed]="vista() === i" (click)="cambiarVista(i)">{{ nombre }}</button>
+    }
+  </nav>
+
+  @if (vista() === -1) {
+    <section class="panel" aria-labelledby="titulo-resumen">
+      <div class="resumen-cabecera">
+        <h2 id="titulo-resumen">Resumen del mes · {{ mesCaja() }}</h2>
+        <button type="button" [disabled]="cargandoMensual()" (click)="consultarMensual()">Actualizar</button>
+      </div>
+      @if (cargandoMensual()) {
+        <p role="status">Consultando Firestore…</p>
+      }
+      @if (errorMensual()) {
+        <p role="alert">{{ errorMensual() }}</p>
+      }
+      @if (resumenMensual(); as datos) {
+        @if (datos.resumenGerencial; as resumen) {
+          <div class="indicadores resumen-operacion">
+            <article class="tarjeta-volumen"><span>Cantidad de pedidos</span><strong>{{ datos.pedidos }}</strong></article>
+            <article class="tarjeta-ventas"><span>Valor de venta</span><strong>{{ moneda(datos.ventas) }}</strong></article>
+            <article class="tarjeta-costo"><span>Compras del mes</span><strong>{{ moneda(resumen.comprasMes) }}</strong><small>Facturas de compra sin obligaciones marcadas</small></article>
+            <article class="tarjeta-utilidad"><span>Utilidad bruta estimada</span><strong>{{ moneda(datos.utilidadBruta) }}</strong><small>{{ datos.costeados }} pedidos con costo vinculado</small></article>
+            <article class="tarjeta-envios"><span>Valor de envíos</span><strong>{{ importeResumen(resumen.envios) }}</strong><small>{{ resumen.enviosSinValor }} consolidados sin valor</small></article>
+            <article class="tarjeta-obligaciones"><span>Facturas de obligaciones</span><strong>{{ resumen.obligaciones.length ? moneda(resumen.totalObligaciones) : 'Sin facturas marcadas' }}</strong><small>{{ resumen.obligaciones.length }} facturas · {{ resumen.obligacionesSinTotal }} sin total válido</small></article>
+          </div>
+          <p class="nota">Ventas y utilidad calculadas sobre las facturas cargadas. Conciliación con Alegra pendiente.</p>
+          <h2>Pagos recibidos por canal</h2>
+          <div class="indicadores resumen-pagos">
+            @for (canal of canalesResumen; track canal.clave) {
+              <article class="tarjeta-pago"><span>{{ canal.titulo }}</span>
+                <strong>{{ moneda(resumen.ingresos[canal.clave] ?? 0) }}</strong>
+              </article>
+            }
+          </div>
+          @if (resumen.ingresos['otros']) {
+            <p class="nota">Otros ingresos registrados {{ moneda(resumen.ingresos['otros']) }}.</p>
+          }
+          <section class="obligaciones-resumen" aria-labelledby="titulo-obligaciones">
+            <h2 id="titulo-obligaciones">Obligaciones mensuales</h2>
+            @for (item of resumen.obligaciones; track item.id) {
+              <article class="obligacion">
+                <h3>{{ item.proveedor }} · Factura {{ item.factura }}</h3>
+                <dl>
+                  <div><dt>Total</dt><dd>{{ importeResumen(item.total) }}</dd></div>
+                  <div><dt>Abonado</dt><dd>{{ importeResumen(item.abonado) }}</dd></div>
+                  <div><dt>Saldo</dt><dd>{{ importeResumen(item.saldo) }}</dd></div>
+                </dl>
+                @if (item.progreso !== null) {
+                  <progress [value]="item.progreso" max="100" [attr.aria-label]="'Pago de la factura ' + item.factura"></progress>
+                  <small>{{ item.progreso }} % abonado</small>
+                } @else {
+                  <small>Progreso sin datos suficientes</small>
+                }
+              </article>
+            } @empty {
+              <p class="nota">No hay facturas marcadas como obligación mensual para este período.</p>
+            }
+          </section>
+        } @else {
+          <p class="nota" role="alert">El backend todavía no devuelve los datos del Resumen.</p>
+        }
+      }
+    </section>
+  } @else if (vista() === 0) {
+    <section class="panel">
+      <h2>Cierre mensual · {{ mesCaja() }}</h2>
+      <button type="button" [disabled]="cargandoMensual()" (click)="consultarMensual()">
+        {{ cargandoMensual() ? 'Consultando…' : 'Consultar cierre mensual' }}
+      </button>
+      @if (errorMensual()) {
+        <p class="nota" role="alert">{{ errorMensual() }}</p>
+      }
+      @if (resumenMensual(); as datos) {
+        <section class="indicadores mt-3" aria-label="Cifras registradas del mes">
+          <article><span>Pedidos vigentes</span><strong>{{ datos.pedidos }}</strong></article>
+          <article><span>Ventas facturadas</span><strong>{{ moneda(datos.ventas) }}</strong></article>
+          <article><span>Costo vinculado</span><strong>{{ moneda(datos.costo) }}</strong><small>{{ datos.costeados }} pedidos costeados</small></article>
+          <article><span>Utilidad bruta preliminar</span><strong>{{ moneda(datos.utilidadBruta) }}</strong><small>{{ margen(datos.utilidadBruta, datos.ventasCosteadas) }} de margen sobre ventas costeadas</small></article>
+        </section>
+        <p class="nota mt-3">
+          {{ datos.sinCosto }} pedidos pendientes de costear · {{ moneda(datos.ventasSinCosto) }} en ventas.
+          Cancelados: {{ datos.cancelados }}. Registros por revisar: {{ datos.porRevisar }}.
+          Excluidos por marcas de simulación: {{ datos.excluidosSimulacion }}.
+        </p>
+        <p class="nota">Cifras pendientes de conciliar con notas crédito y devoluciones.</p>
+        @if (datos.detalleSinCosto; as pendientes) {
+          @if (pendientes.length) {
+            <details class="mb-3">
+              <summary>Ver pedidos pendientes de costear ({{ pendientes.length }})</summary>
+              <div class="tabla"><table>
+                <thead><tr>
+                  <th scope="col">Pedido</th><th scope="col">Factura de venta</th>
+                  <th scope="col">Venta</th><th scope="col">Motivo</th>
+                </tr></thead>
+                <tbody>
+                  @for (pedido of pendientes; track pedido.pedidoId) {
+                    <tr><td>#{{ pedido.pedidoId }}</td><td>{{ pedido.factura }}</td>
+                      <td>{{ moneda(pedido.venta) }}</td><td>{{ pedido.motivo }}</td></tr>
+                  }
+                </tbody>
+              </table></div>
+            </details>
+          }
+        }
+        <h2>Pedidos y ventas por semana del mes</h2>
+        <div class="tabla"><table>
+          <thead><tr><th scope="col">Semana</th><th scope="col">Pedidos</th><th scope="col">Ventas facturadas</th></tr></thead>
+          <tbody>
+            @for (semana of datos.semanas; track semana.semana) {
+              <tr><td>{{ semana.semana }}</td><td>{{ semana.pedidos }}</td><td>{{ moneda(semana.ventas) }}</td></tr>
+            }
+          </tbody>
+        </table></div>
+      }
+    </section>
+  } @else {
+  <section class="indicadores" aria-label="Indicadores de la vista">
+    @for (item of indicadores(); track item.titulo) {
+      <article><span>{{ item.titulo }}</span><strong>{{ item.valor }}</strong>
+        @if (item.detalle) { <small>{{ item.detalle }}</small> }
+      </article>
+    }
+  </section>
+
+  @if (vista() === 1) {
+    <section class="panel" aria-labelledby="titulo-caja-registrada">
+      <h2 id="titulo-caja-registrada">Movimientos registrados · {{ mesCaja() }}</h2>
+      <p class="nota">Totales del mes completo en Firestore. El neto es entradas menos salidas.</p>
+      <button type="button" [disabled]="cargandoCaja()" (click)="consultarCajaRegistrada()">
+        {{ cargandoCaja() ? 'Consultando…' : 'Consultar movimientos del mes' }}
+      </button>
+      @if (errorCaja(); as error) {
+        @if (error.mes === mesCaja()) {
+          <p class="nota" role="alert">{{ error.mensaje }}</p>
+        }
+      }
+      @if (cajaRegistrada(); as caja) {
+        <dl class="d-flex flex-wrap gap-3 mt-3">
+          <div><dt>Entradas</dt><dd>{{ moneda(caja.total.entradas) }}</dd></div>
+          <div><dt>Salidas</dt><dd>{{ moneda(caja.total.salidas) }}</dd></div>
+          <div><dt>Neto registrado</dt><dd>{{ moneda(caja.total.neto) }}</dd></div>
+          <div><dt>Pagos incluidos</dt><dd>{{ caja.total.pagos }}</dd></div>
+        </dl>
+        @if (caja.omitidosDelMes || caja.sinFechaEnColeccion) {
+          <p class="nota">
+            Omitidos en el mes: {{ caja.omitidosDelMes }}.
+            Sin fecha válida en la colección: {{ caja.sinFechaEnColeccion }}.
+          </p>
+        }
+        <div class="tabla"><table>
+          <thead><tr>
+            <th scope="col">Fecha</th><th scope="col">Entradas</th>
+            <th scope="col">Salidas</th><th scope="col">Neto</th><th scope="col">Pagos</th>
+          </tr></thead>
+          <tbody>
+            @for (dia of caja.dias; track dia.fecha) {
+              <tr>
+                <td>{{ dia.fecha }}</td><td>{{ moneda(dia.entradas) }}</td>
+                <td>{{ moneda(dia.salidas) }}</td><td>{{ moneda(dia.neto) }}</td>
+                <td>{{ dia.pagos }}</td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+      }
+    </section>
+  }
+
+  @if (vista() === 0 || vista() === 1) {
+    <section class="panel">
+      <h2>{{ vista() === 0 ? 'Ventas por canal' : 'Piloto · Disponible de caja por día' }}</h2>
+      @let opciones = grafico();
+      <apx-chart
+        [series]="opciones.series" [chart]="opciones.chart"
+        [xaxis]="opciones.xaxis" [yaxis]="opciones.yaxis"
+        [stroke]="opciones.stroke" [tooltip]="opciones.tooltip"
+        [colors]="vista() === 1 ? ['#62562c', '#b18a42'] : ['#8b7945']" [dataLabels]="{ enabled: false }">
+      </apx-chart>
+      @if (vista() === 1) {
+        <p class="nota">Café oliva: saldo real simulado. Dorado: saldo proyectado.</p>
+        <p class="nota">Contado directo: llegada a Colombia + 2 a 3 días de nacionalización + 1 de courier. Se usa el último día de la ventana. Addi: 30 días. Sistecrédito: 60 días. Los plazos son supuestos del piloto.</p>
+        <p class="nota">Al filtrar productos o clientes, las entradas y salidas se limitan a la selección. El saldo inicial es un supuesto fijo del piloto.</p>
+        <button type="button" [attr.aria-pressed]="!semanal()" (click)="semanal.set(false)">Diario</button>
+        <button type="button" [attr.aria-pressed]="semanal()" (click)="semanal.set(true)">Semanal</button>
+      }
+    </section>
+  }
+
+  @if (vista() === 3) {
+    <section class="panel">
+      <h2>Trazabilidad</h2>
+      <label>Etapa<select [value]="etapa()" (change)="etapa.set($any($event.target).value); pedido.set(null)">
+        <option value="">Todas las pendientes</option>
+        @for (nombre of etapas; track nombre) { <option [value]="nombre">{{ nombre }}</option> }
+      </select></label>
+      <div class="tabla"><table>
+        <thead><tr><th scope="col">Pedido</th><th scope="col">Línea</th><th scope="col">Etapa</th><th scope="col">Llegada</th><th scope="col">Cobro previsto</th></tr></thead>
+        <tbody>
+          @for (item of rastreo(); track item.id) {
+            <tr><td><button type="button" (click)="pedido.set(item)">#{{ item.id }}</button></td>
+              <td>{{ item.linea }}</td><td>{{ item.estado }}</td><td>{{ mostrarFecha(item.recepcion ?? item.llegada) }}</td>
+              <td>{{ mostrarVentana(item) }}</td></tr>
+          } @empty { <tr><td colspan="5">Sin pedidos para esta selección.</td></tr> }
+        </tbody>
+      </table></div>
+      @if (pedido(); as item) {
+        <section class="detalle" aria-label="Detalle del pedido">
+          <h3>Pedido #{{ item.id }}</h3>
+          <p>{{ item.cliente }} · {{ item.proveedor }} · {{ item.canal }}</p>
+          <p>Venta {{ moneda(item.venta) }} · Costo {{ item.costo === null ? 'Pendiente de costear' : moneda(item.costo) }} · Abono {{ moneda(item.abono) }}</p>
+          <button type="button" (click)="pedido.set(null)">Cerrar detalle</button>
+        </section>
+      }
+    </section>
+  }
+
+  @if (vista() === 5) {
+    <section class="panel">
+      <label>Municipio<select [value]="municipio()" (change)="municipio.set($any($event.target).value)">
+        <option value="">Todos</option>
+        @for (nombre of municipios(); track nombre) { <option [value]="nombre">{{ nombre }}</option> }
+      </select></label>
+    </section>
+  }
+
+  @for (tabla of tablas(); track tabla.titulo) {
+    <section class="panel">
+      <h2>{{ tabla.titulo }}</h2>
+      <div class="tabla"><table>
+        <thead><tr>@for (columna of tabla.columnas; track columna) { <th scope="col">{{ columna }}</th> }</tr></thead>
+        <tbody>
+          @for (fila of tabla.filas; track $index) {
+            <tr>@for (valor of fila; track $index) { <td>{{ valor }}</td> }</tr>
+          } @empty { <tr><td [attr.colspan]="tabla.columnas.length">Sin registros para esta selección.</td></tr> }
+        </tbody>
+      </table></div>
+    </section>
+  }
+  <footer>Valores en COP · Cierre simulado {{ mostrarFecha(corte()) }}</footer>
+  }
+</main>

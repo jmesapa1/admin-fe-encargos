@@ -1,0 +1,184 @@
+<div class="toolbar">
+  <div>
+    <label for="mes-obligaciones" class="form-label">Mes de facturación</label>
+    <input #periodo id="mes-obligaciones" class="form-control" type="month"
+      [value]="mes()" [disabled]="cargando()"
+      (change)="mes.set(periodo.value); consultar()">
+  </div>
+  <button type="button" class="btn btn-outline-primary"
+    [disabled]="cargando() || !mes()" (click)="consultar()">Actualizar</button>
+</div>
+
+@if (cargando()) {
+  <p role="status">Consultando obligaciones…</p>
+} @else if (error()) {
+  <p class="alert alert-warning" role="alert">{{ error() }}</p>
+} @else {
+  <section class="mb-3" aria-labelledby="resumen-mes">
+    <h2 id="resumen-mes" class="h5 mb-3">Resumen del mes</h2>
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <article class="obligacion h-100">
+          <div class="text-muted">Total de obligaciones</div>
+          <strong class="h4 d-block mt-1 mb-0">{{ moneda(totalesMes().total) }}</strong>
+        </article>
+      </div>
+      <div class="col-12 col-md-4">
+        <article class="obligacion h-100">
+          <div class="text-muted">Pagado a la fecha</div>
+          <strong class="h4 d-block mt-1 mb-0 text-success">{{ moneda(totalesMes().abonado) }}</strong>
+        </article>
+      </div>
+      <div class="col-12 col-md-4">
+        <article class="obligacion h-100">
+          <div class="text-muted">Saldo del mes</div>
+          <strong class="h4 d-block mt-1 mb-0">{{ moneda(totalesMes().saldo) }}</strong>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="saldo-general" aria-labelledby="total-por-pagar">
+    <h2 id="total-por-pagar">Total por pagar</h2>
+    <strong>{{ moneda(totalPendiente()) }}</strong>
+    <p>Incluye el mes seleccionado y los saldos de meses anteriores.</p>
+  </section>
+
+  <section class="grupo">
+    <h2>Obligaciones del mes</h2>
+    <div class="tarjetas">
+      @for (obligacion of obligaciones(); track obligacion.id) {
+        <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: obligacion }"></ng-container>
+      } @empty {
+        <p class="text-muted">No hay obligaciones registradas para este mes.</p>
+      }
+    </div>
+  </section>
+
+  <section class="grupo grupo-pendientes">
+    <h2>Pendientes de meses anteriores</h2>
+    <div class="tarjetas">
+      @for (obligacion of pendientes(); track obligacion.id) {
+        <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: obligacion, esPendiente: true }"></ng-container>
+      } @empty {
+        <p class="text-muted">No hay saldos pendientes de meses anteriores.</p>
+      }
+    </div>
+  </section>
+}
+
+<ng-template #tarjeta let-obligacion let-esPendiente="esPendiente">
+  @let pagada = obligacion.saldo === 0;
+  @let avance = pagada ? 100 : obligacion.progreso === null
+    ? null : obligacion.progreso >= 100 ? 99 : obligacion.progreso;
+  <article class="obligacion"
+    [class.obligacion-pagada]="pagada"
+    [class.obligacion-sin-abonos]="!pagada && obligacion.abonado === 0"
+    [class.obligacion-avance-bajo]="!pagada && obligacion.abonado > 0 && avance !== null && avance < 50"
+    [class.obligacion-avance-medio]="!pagada && avance !== null && avance >= 50 && avance < 75"
+    [class.obligacion-avance-alto]="!pagada && avance !== null && avance >= 75">
+    <div class="encabezado">
+      <div>
+        <h3>{{ obligacion.proveedor }}</h3>
+        @if (esPendiente) {
+          @if (mesEmisionPendiente(obligacion.fecha); as periodo) {
+            <span class="mes-emision-pendiente">{{ periodo }}</span>
+          }
+        }
+        <p>
+          Factura #{{ obligacion.factura }}
+        </p>
+      </div>
+      <div class="saldo">
+        <span>{{ pagada ? 'Pagada' : 'Saldo' }}</span>
+        <strong>{{ moneda(obligacion.saldo) }}</strong>
+      </div>
+    </div>
+
+    <dl class="importes">
+      <div><dt>Total factura</dt><dd>{{ moneda(obligacion.total) }}</dd></div>
+      <div><dt>Abonado</dt><dd>{{ moneda(obligacion.abonado) }}</dd></div>
+      <div>
+        <dt>Fecha de creación</dt>
+        <dd>{{ (obligacion.fecha | date:'dd/MM/yyyy':'UTC') ?? 'Sin fecha' }}</dd>
+      </div>
+    </dl>
+
+    @if (avance !== null) {
+      <div class="avance">
+        <span>{{ !pagada && obligacion.abonado === 0 ? 'Sin abonos · 0 %' :
+          !pagada && avance === 0 ? 'Menos del 1 % abonado' : avance + ' % abonado' }}</span>
+        <progress [value]="avance" max="100" aria-label="Porcentaje abonado"></progress>
+      </div>
+    }
+    @if (puedeAbonar(obligacion.id, obligacion.saldo)) {
+      <button type="button" class="btn btn-sm btn-outline-primary mt-3"
+        [disabled]="abonando()" (click)="abrirAbono(obligacion, modalAbono)">Abonar</button>
+    }
+  </article>
+</ng-template>
+
+<ng-template #modalAbono let-modal>
+  <div class="modal-header">
+    <h2 id="titulo-abono-obligacion" class="modal-title h5">Abonar a la obligación</h2>
+    <button type="button" class="btn-close" aria-label="Cerrar"
+      [disabled]="abonando()" (click)="modal.dismiss()"></button>
+  </div>
+
+  @if (obligacionAbono(); as obligacion) {
+    <form ngNativeValidate (submit)="$event.preventDefault(); registrarAbonoDemo(obligacion.id, montoAbono() ?? 0, cuentaSalida.value)">
+      <div class="modal-body">
+        <div class="border rounded p-3 mb-3">
+          <strong>{{ obligacion.proveedor }}</strong>
+          <div class="text-muted">Factura #{{ obligacion.factura }}</div>
+          <div class="d-flex justify-content-between gap-3 mt-2">
+            <span>Saldo pendiente</span>
+            <strong>{{ moneda(obligacion.saldo) }}</strong>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="cuenta-salida-obligacion" class="form-label fw-semibold">Cuenta de salida</label>
+          <select #cuentaSalida id="cuenta-salida-obligacion" class="form-select"
+            required [disabled]="abonando()">
+            <option value="" selected disabled>Selecciona una cuenta</option>
+            <option value="17">Nequi</option>
+            <option value="1">Efectivo</option>
+            <option value="2">Bancolombia</option>
+          </select>
+        </div>
+
+        <label for="monto-abono-obligacion" class="form-label fw-semibold">Valor del abono</label>
+        <div class="input-group">
+          <input #monto id="monto-abono-obligacion" class="form-control fs-5 fw-bold"
+            type="text" inputmode="numeric" autocomplete="off" placeholder="$ 0"
+            [value]="mostrarMontoAbono(montoAbono())"
+            (input)="editarMontoAbono(monto)"
+            [class.is-invalid]="obligacion.saldo !== null && (montoAbono() ?? 0) > obligacion.saldo"
+            aria-describedby="aviso-monto-abono" required ngbAutofocus [disabled]="abonando()">
+          <button type="button" class="btn btn-outline-secondary"
+            [disabled]="abonando()" (click)="usarSaldoAbono(obligacion.saldo)">
+            Pagar saldo
+          </button>
+        </div>
+        <div id="aviso-monto-abono">
+          @if (obligacion.saldo !== null && (montoAbono() ?? 0) > obligacion.saldo) {
+            <p class="text-danger small mt-1 mb-0" role="alert">El abono no puede superar el saldo pendiente.</p>
+          }
+        </div>
+
+        @if (errorAbono()) {
+          <p class="alert alert-warning mt-3 mb-0" role="alert">{{ errorAbono() }}</p>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+          [disabled]="abonando()" (click)="modal.dismiss()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="abonando()">
+          {{ abonando() ? 'Guardando…' : 'Confirmar abono' }}
+        </button>
+      </div>
+    </form>
+  }
+</ng-template>

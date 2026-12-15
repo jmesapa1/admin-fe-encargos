@@ -1,0 +1,667 @@
+<div class="modal-header">
+
+  <div>
+
+    <h4 class="modal-title">Resolver novedad</h4>
+
+    <small class="text-muted">
+      Pedido #{{ pedidoId }}
+    </small>
+
+  </div>
+
+  <button
+    class="btn-close"
+    aria-label="Cerrar"
+    [disabled]="procesando"
+    (click)="activeModal.dismiss()">
+  </button>
+
+</div>
+
+<div class="modal-body">
+
+  @if (cargando) {
+
+    <div class="text-center p-5">
+
+      <div class="spinner-border text-primary"></div>
+
+      <p class="mt-3">
+        Consultando información en Alegra...
+      </p>
+
+    </div>
+
+  }
+
+  @if (error) {
+
+    <div class="alert alert-danger">
+      {{ error }}
+    </div>
+
+  }
+
+  @if (datos; as d) {
+
+    <div class="border rounded p-3 mb-3">
+
+      <small class="text-muted">Cliente</small>
+
+      <div class="fw-bold mb-3">
+        {{ d.clienteNombre }}
+      </div>
+
+      <small class="text-muted">Producto original</small>
+
+      <div class="fw-bold">
+        {{ d.producto }}
+      </div>
+
+    </div>
+
+    <h6 class="fw-bold">Información financiera</h6>
+
+    <div class="row g-2 mb-3">
+
+      <div class="col-md-4">
+
+        <div class="border rounded p-3 h-100">
+          <small>Valor venta</small>
+          <h5 class="mb-0 mt-2">${{ d.venta.total | number }}</h5>
+        </div>
+
+      </div>
+
+      <div class="col-md-4">
+
+        <div class="border rounded p-3 h-100">
+          <small>Total abonado</small>
+          <h5 class="text-success mb-0 mt-2">
+            ${{ d.venta.totalPagado | number }}
+          </h5>
+        </div>
+
+      </div>
+
+      <div class="col-md-4">
+
+        <div class="border rounded p-3 h-100">
+          <small>Saldo pendiente</small>
+          <h5 class="text-danger mb-0 mt-2">
+            ${{ d.venta.saldo | number }}
+          </h5>
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="border rounded p-3 mb-3">
+
+      <h6 class="fw-bold mb-3">
+        Medios de pago originales
+      </h6>
+
+      @for (pago of d.pagos; track pago.alegraId) {
+
+        @if (pago.contabilizado && pago.valorAplicado > 0) {
+
+          <div class="d-flex align-items-center
+                      justify-content-between mb-2">
+
+            <div class="d-flex align-items-center gap-2">
+
+              @if (logoMetodoPago(pago.metodoPago); as logo) {
+
+                <img
+                  [src]="logo.src"
+                  [alt]="logo.alt"
+                  [width]="logo.ancho"
+                  style="object-fit:contain;max-height:32px">
+
+              } @else {
+
+                <span>{{ pago.metodoPago }}</span>
+
+              }
+
+            </div>
+
+            <strong>${{ pago.valorAplicado | number }}</strong>
+
+          </div>
+
+        }
+
+      }
+
+      @for (credito of d.creditosAplicados;
+            track credito.aplicacionId) {
+
+        @if (credito.contabilizado) {
+
+          <div class="d-flex justify-content-between mb-2">
+
+            <div>
+
+              @if (logoMetodoPago(credito.metodoPagoOrigen); as logo) {
+
+                <img
+                  [src]="logo.src"
+                  [alt]="logo.alt"
+                  [title]="logo.alt + ' - Medio de pago original'"
+                  [style.max-width.px]="logo.ancho"
+                  style="height:auto;max-height:26px;object-fit:contain;"
+                  class="me-2">
+
+              }
+
+              <span class="badge bg-light"
+                    style="color:#6d28d9">
+                Pago trasladado
+              </span>
+
+              @if ((credito.metodosPagoOrigen?.length ?? 0) > 1) {
+
+                <small class="d-block text-muted">
+
+                  Métodos del pedido de origen:
+                  {{ credito.metodosPagoOrigen?.join(', ') }}
+
+                </small>
+
+              }
+
+
+              <div class="small text-muted">
+                Nota crédito #{{ credito.numeroNotaCredito }}
+              </div>
+
+              <div class="small text-muted">
+                Origen: {{ credito.facturasOrigenIds.join(', ') }}
+              </div>
+
+            </div>
+
+            <strong>${{ credito.valorAplicado | number }}</strong>
+
+          </div>
+
+        }
+
+      }
+
+      @if (d.venta.totalPagado === 0) {
+
+        <small class="text-muted">
+          La factura no tiene abonos.
+        </small>
+
+      }
+
+      @if (!d.historialPagosCompleto) {
+
+        <div class="alert alert-warning mt-3 mb-0">
+
+          El historial financiero requiere conciliación.
+          No se ha identificado la totalidad de los abonos.
+
+        </div>
+
+      }
+
+      @if (tieneFinanciacion(d)) {
+
+        <div class="alert alert-warning mt-3 mb-0">
+
+          <strong>Pago mediante financiación.</strong>
+
+          En caso de devolución, validar el procedimiento
+          con la entidad financiera. No realizar una
+          devolución directa automáticamente.
+
+        </div>
+
+      }
+
+    </div>
+
+    <div class="alert alert-success">
+
+      <small>Nota crédito prevista</small>
+
+      <h3>${{ d.notaCredito.valorTotal | number }}</h3>
+
+      <div>
+        Saldo por cancelar:
+        <strong>${{ d.notaCredito.valorCancelarSaldo | number }}</strong>
+      </div>
+
+      <div>
+        Dinero a favor del cliente:
+        <strong>${{ d.notaCredito.valorAFavorCliente | number }}</strong>
+      </div>
+
+    </div>
+
+    <h6 class="fw-bold">Solución acordada con el cliente</h6>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+
+      <button
+        class="btn btn-sm"
+        [class.btn-danger]="operacion === 'CANCELAR'"
+        [class.btn-outline-danger]="operacion !== 'CANCELAR'"
+        [disabled]="procesando"
+        (click)="cambiarOperacion('CANCELAR')">
+
+        Cancelar pedido
+
+      </button>
+
+      <button
+        class="btn btn-sm"
+        [class.btn-primary]="operacion === 'REEMPLAZAR'"
+        [class.btn-outline-primary]="operacion !== 'REEMPLAZAR'"
+        [disabled]="procesando"
+        (click)="cambiarOperacion('REEMPLAZAR')">
+
+        Cambiar producto o talla
+
+      </button>
+
+    </div>
+
+    @if (operacion === 'CANCELAR' &&
+         d.notaCredito.requiereGestionDinero) {
+
+      <div class="border rounded p-3 mb-3">
+
+        <label class="form-label">
+          Gestión del dinero del cliente
+        </label>
+
+        <select
+          class="form-select"
+          [disabled]="procesando"
+          [(ngModel)]="gestionDinero"
+          (ngModelChange)="confirmarOperacion = false">
+
+          <option value="DEVOLUCION">
+            Devolver dinero al cliente
+          </option>
+
+          <option value="SALDO_A_FAVOR">
+            Conservar saldo a favor
+          </option>
+
+        </select>
+
+        <h5 class="mt-3 mb-0">
+
+          ${{ d.notaCredito.valorAFavorCliente | number }}
+
+        </h5>
+
+        @if (gestionDinero === 'DEVOLUCION') {
+          <div class="alert alert-warning mt-3 mb-0">
+            <strong>Devolución pendiente</strong>
+            <div>El dinero quedará reservado hasta confirmar la devolución manual.</div>
+          </div>
+        }
+
+      </div>
+
+    }
+
+    @if (operacion === 'REEMPLAZAR') {
+
+      <div class="border rounded p-3 mb-3">
+
+        <h6 class="fw-bold">Nuevo pedido</h6>
+
+        <label class="form-label">
+          Factura de venta sin compra asociada
+        </label>
+
+        @if (cargandoCandidatos) {
+
+          <p class="text-muted">
+            Consultando pedidos del cliente...
+          </p>
+
+        } @else {
+
+          <select
+            class="form-select"
+            [disabled]="procesando"
+            [ngModel]="destinoId"
+            (ngModelChange)="seleccionarDestino($event)">
+
+            <option value="">
+              Selecciona la nueva factura
+            </option>
+
+            @for (pedido of candidatos; track pedido.pedidoId) {
+
+              <option [value]="pedido.pedidoId">
+
+                #{{ pedido.numero }} — {{ pedido.producto }}
+
+              </option>
+
+            }
+
+          </select>
+
+          @if (candidatos.length === 0) {
+
+            <div class="alert alert-info mt-3 mb-0">
+
+              No hay pedidos sin asociar para este cliente.
+
+              Crea y sincroniza la nueva factura de venta.
+
+            </div>
+
+          }
+
+        }
+
+        @if (errorDestino) {
+
+          <div class="alert alert-warning mt-3">
+            {{ errorDestino }}
+          </div>
+
+        }
+
+        @if (cargandoReemplazo) {
+
+          <p class="text-muted mt-3">
+            Calculando saldo del nuevo pedido...
+          </p>
+
+        }
+
+        @if (reemplazo; as r) {
+
+          <div class="bg-light rounded p-3 mt-3">
+
+            <div class="fw-bold mb-3">
+              {{ r.destino.producto }}
+            </div>
+
+            <div class="d-flex justify-content-between mb-2">
+
+              <span>Valor nueva venta</span>
+
+              <strong>${{ r.destino.total | number }}</strong>
+
+            </div>
+
+            <div class="d-flex justify-content-between mb-2">
+
+              <span>Pago por trasladar</span>
+
+              <strong style="color:#6d28d9">
+
+                ${{ r.traslado.valorAplicar | number }}
+
+              </strong>
+
+            </div>
+
+            @if (r.traslado.valorAplicar > 0) {
+
+              <div class="border rounded bg-white p-3 mt-3">
+
+                <small class="text-muted">
+                  Procedencia del pago trasladado
+                </small>
+
+                <div class="d-flex align-items-center
+                            justify-content-between gap-2 mt-2">
+
+                  <div>
+
+                    @if (logoMetodoPago(
+                      metodoTraslado(r.cancelacion)
+                    ); as logo) {
+
+                      <img
+                        [src]="logo.src"
+                        [alt]="logo.alt"
+                        [width]="logo.ancho"
+                        style="object-fit:contain;max-height:32px">
+
+                    } @else {
+
+                      <span>
+                        Consultar medios de pago originales
+                      </span>
+
+                    }
+
+                    <div class="mt-1">
+
+                      <span class="badge bg-light"
+                            style="color:#6d28d9">
+                        Pago trasladado
+                      </span>
+
+                    </div>
+
+                    <small class="text-muted">
+                      Pedido #{{ r.cancelacion.pedidoId }}
+                    </small>
+
+                  </div>
+
+                  <strong style="color:#6d28d9">
+                    ${{ r.traslado.valorAplicar | number }}
+                  </strong>
+
+                </div>
+
+                <small class="text-muted d-block mt-2">
+                  Aplicación prevista de nota crédito.
+                  No representa un nuevo ingreso.
+                </small>
+
+              </div>
+
+            }
+
+            <hr>
+
+            <div class="d-flex justify-content-between">
+
+              <strong>Nuevo saldo pendiente</strong>
+
+              <h5 class="text-danger mb-0">
+
+                ${{ r.traslado.saldoNuevoPedido | number }}
+
+              </h5>
+
+            </div>
+
+            @if (r.traslado.saldoAFavorRestante > 0) {
+
+              <div class="alert alert-info mt-3 mb-0">
+
+                Saldo a favor restante:
+
+                <strong>
+                  ${{ r.traslado.saldoAFavorRestante | number }}
+                </strong>
+
+              </div>
+
+            }
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+    <div class="border rounded p-3 mb-3">
+
+      <h6 class="fw-bold">
+
+        Gestión de compra original #{{ d.compra.id }}
+
+      </h6>
+
+      <small>{{ d.compra.proveedor }}</small>
+
+      <h5 class="mt-2">${{ d.compra.total | number }}</h5>
+
+      @if (d.compra.accion === 'CANCELAR_COMPRA') {
+
+        <div class="alert alert-danger mb-0">
+
+          <strong>Cancelar factura de compra</strong>
+
+          <div>La compra todavía no ha sido pagada.</div>
+
+        </div>
+
+      } @else if (d.compra.accion === 'ENTREGA_INMEDIATA') {
+
+        <div class="alert alert-info mb-0">
+
+          <strong>Reclasificar como entrega inmediata</strong>
+
+          <div>
+            Se conservará su seguimiento logístico,
+            previa confirmación de entrega del proveedor.
+          </div>
+
+        </div>
+
+      } @else {
+
+        <div class="alert alert-warning mb-0">
+
+          <strong>Revisión manual</strong>
+
+          <div>{{ d.compra.motivoRevision }}</div>
+
+        </div>
+
+      }
+
+    </div>
+
+    @if (resolucionHabilitada) {
+
+      <div class="alert alert-info mb-3">
+
+        <strong>Modo de prueba local</strong>
+
+        <div>
+          La resolución afectará únicamente los registros
+          del emulador. No se realizarán movimientos reales
+          en Alegra.
+        </div>
+
+      </div>
+
+      @if (operacionElegible) {
+
+        <div class="form-check border rounded p-3 ps-5">
+
+          <input
+            type="checkbox"
+            id="confirmar-resolucion"
+            class="form-check-input"
+            [disabled]="procesando"
+            [(ngModel)]="confirmarOperacion">
+
+          <label
+            for="confirmar-resolucion"
+            class="form-check-label">
+
+            Confirmo la solución acordada con el cliente
+            y los movimientos financieros previstos.
+
+          </label>
+
+        </div>
+
+      } @else {
+
+        <div class="alert alert-secondary mb-0">
+
+          La ejecución de esta operación no está
+          habilitada para este escenario de prueba.
+
+        </div>
+
+      }
+
+      @if (errorResolucion) {
+
+        <div class="alert alert-danger mt-3 mb-0">
+          {{ errorResolucion }}
+        </div>
+
+      }
+
+    } @else {
+
+      <div class="alert alert-secondary mb-0">
+
+        Esta es una previsualización. Ninguna factura,
+        nota crédito o pedido será modificado.
+
+      </div>
+
+    }
+
+  }
+
+</div>
+
+<div class="modal-footer">
+
+  @if (resolucionHabilitada && operacionElegible) {
+
+    <button
+      class="btn btn-primary"
+      [disabled]="procesando || !confirmarOperacion"
+      (click)="resolver()">
+
+      @if (procesando) {
+
+        <span class="spinner-border spinner-border-sm me-2"></span>
+        Procesando resolución...
+
+      } @else {
+
+        <i class="feather icon-check-circle me-1"></i>
+        Confirmar resolución
+
+      }
+
+    </button>
+
+  }
+
+  <button
+    class="btn btn-secondary"
+    [disabled]="procesando"
+    (click)="activeModal.dismiss()">
+
+    Cerrar
+
+  </button>
+
+</div>

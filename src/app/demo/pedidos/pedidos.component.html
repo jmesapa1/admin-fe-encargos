@@ -180,6 +180,14 @@
 <!-- Monitor de pedidos y compras -->
 <div class="col-sm-12">
   <app-card cardTitle="Monitor de pedidos y compras" [options]="false">
+    <div class="d-flex justify-content-end mb-3">
+      <button type="button" class="btn btn-outline-secondary"
+        [disabled]="sincronizandoPedidos || cargandoMonitor"
+        (click)="actualizarPedidosDesdeAlegra()">
+        {{ sincronizandoPedidos ? 'Sincronizando…' : 'Actualizar' }}
+      </button>
+    </div>
+
 
 
 <!-- Indicadores -->
@@ -1311,7 +1319,11 @@
     @for (fila of resultadoTabla.filas; track fila.id) {
 
       <tr
+        [class.pedido-cancelado]="
+          fila.estadoSeguimiento === 'CANCELADO'
+        "
         [class.pedido-sin-asociar]="
+          fila.estadoSeguimiento !== 'CANCELADO' &&
           fila.estadoRelacionCompra === 'SIN_ASOCIAR'
         ">
 
@@ -1347,7 +1359,21 @@
 
 
 
-          @if (fila.estadoRelacionCompra === 'SIN_ASOCIAR') {
+          @if (fila.estadoSeguimiento === 'CANCELADO') {
+
+            <div class="asociacion-monitor">
+
+              <span class="badge-pedido-cancelado">
+
+                <i class="feather icon-x-circle me-1"></i>
+
+                Cancelado
+
+              </span>
+
+            </div>
+
+          } @else if (fila.estadoRelacionCompra === 'SIN_ASOCIAR') {
             <div class="asociacion-monitor">
               <span
                 class="badge-sin-asociar"
@@ -1393,6 +1419,40 @@
             <div class="cliente-pedidos-pendientes">
               Pedidos por entregar: No disponible
             </div>
+          }
+          @if (fechaLlegadaRotulo(fila.pedido); as llegada) {
+            <small class="d-block text-muted mt-1">Llegó el {{ llegada }}</small>
+            <button type="button" class="btn btn-sm btn-outline-secondary mt-1"
+              (click)="$event.stopPropagation(); abrirRotuloPedido(rotuloPedido)">
+              Ver rótulo
+            </button>
+
+            <ng-template #rotuloPedido let-modal>
+              <div class="modal-header">
+                <h5 class="modal-title" id="titulo-rotulo-pedido">Rótulo del pedido</h5>
+                <button type="button" class="btn-close" aria-label="Cerrar" (click)="modal.close()"></button>
+              </div>
+              <div class="modal-body">
+                <p class="fw-bold mb-3">{{ fila.clienteNombre }} - #{{ fila.pedido.alegraId }}</p>
+                <dl class="mb-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 py-2 border-bottom">
+    <dt class="text-muted fw-normal text-nowrap">Pedidos pendientes</dt>
+    <dd class="mb-0 ms-auto text-end fw-semibold text-nowrap">{{ fila.totalPedidosPorEntregar ?? 'No disponible' }}</dd>
+  </div>
+  <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 py-2 border-bottom">
+    <dt class="text-muted fw-normal text-nowrap">Saldo</dt>
+    <dd class="mb-0 ms-auto text-end fw-semibold text-nowrap">{{ saldoParaRotuloPedido(fila.pedido.factura.saldo) }}</dd>
+  </div>
+  <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 py-2">
+    <dt class="text-muted fw-normal text-nowrap">Fecha de llegada</dt>
+    <dd class="mb-0 ms-auto text-end fw-semibold text-nowrap">{{ llegada }}</dd>
+  </div>
+</dl>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" (click)="modal.close()">Cerrar</button>
+              </div>
+            </ng-template>
           }
         </td>
 
@@ -1456,16 +1516,85 @@
 
             </div>
 
-          } @empty {
+          }
+
+          @for (
+            credito of creditosActivosMonitor(fila.pedido);
+            track credito.aplicacionId
+          ) {
+
+            <div class="mb-1 d-flex align-items-center flex-wrap"
+                 style="gap: 8px;">
+
+              @if (logoMetodoPago(credito.metodoPagoOrigen); as logo) {
+
+                <img
+                  [src]="logo.src"
+                  [alt]="logo.alt"
+                  [title]="logo.alt + ' - Medio de pago original'"
+                  [style.max-width.px]="logo.ancho"
+                  style="height:auto;max-height:26px;object-fit:contain;"
+                  class="me-2">
+
+              }
+
+              <span
+                class="badge"
+                style="background: #ede9fe; color: #6d28d9;"
+                [title]="'Nota credito #' +
+                  credito.numeroNotaCredito +
+                  ' | Origen: ' +
+                  credito.facturasOrigenIds.join(', ')">
+
+                <i class="feather icon-repeat me-1"></i>
+                Pago trasladado
+
+              </span>
+
+              @if ((credito.metodosPagoOrigen?.length ?? 0) > 1) {
+
+                <small class="d-block text-muted">
+
+                  Métodos del pedido de origen:
+                  {{ credito.metodosPagoOrigen?.join(', ') }}
+
+                </small>
+
+              }
+
+
+              <small class="d-block text-muted">
+
+                Origen: #{{ credito.facturasOrigenIds.join(', #') }}
+
+              </small>
+
+
+              <b class="text-nowrap">
+                ${{ credito.valorAplicado | number }}
+              </b>
+
+            </div>
+
+          }
+
+          @if (
+            fila.pedido.pagos.length === 0 &&
+            creditosActivosMonitor(fila.pedido).length === 0
+          ) {
 
             @if (fila.totalPagado > 0) {
+
               <small>
                 Abonado: ${{ fila.totalPagado | number }}
                 <br>
                 Sin detalle de pagos cargado
               </small>
+
             } @else {
+
               <small>Sin pagar</small>
+
             }
 
           }
@@ -1482,6 +1611,16 @@
 
         <!-- Estado -->
         <td>
+
+          @if (fila.estadoSeguimiento === 'CANCELADO') {
+
+            <span class="badge bg-danger">
+              Cancelado
+            </span>
+
+          } @else {
+
+
 
           @if (fila.estadoRelacionCompra === 'SIN_ASOCIAR') {
             <span
@@ -1530,10 +1669,112 @@
             </span>
           }
 
+
+
+          }
+
         </td>
 
         <!-- Acciones -->
         <td>
+
+          @if (fila.estadoSeguimiento === 'CANCELADO') {
+
+            <div class="d-flex flex-column align-items-start gap-1">
+
+              @if (fila.pedido.factura.totalPagado > 0) {
+
+                <small class="text-success fw-bold">
+
+                  <i class="fa fa-check me-1"></i>
+
+                  @if (fila.pedido.factura.totalPagado >=
+                       fila.pedido.factura.total) {
+                    Pagado
+                  } @else {
+                    Abonado
+                  }
+
+                </small>
+
+
+            @if (devolucionPendienteMonitor(fila.pedido) > 0) {
+              <div class="d-flex flex-column align-items-start gap-1 mt-1">
+                <span class="badge bg-warning text-dark">Devolución pendiente</span>
+                <strong class="small">
+                  ${{ devolucionPendienteMonitor(fila.pedido) | number }}
+                </strong>
+              </div>
+            }
+
+            @if (saldoAFavorOrigenMonitor(fila.pedido) > 0) {
+
+              <div class="d-flex flex-column align-items-start gap-1 mt-1">
+
+                <span class="badge"
+                      style="background:#e1f5e9;color:#21834d">
+
+                  <i class="feather icon-dollar-sign me-1"></i>
+                  Saldo a favor
+
+                </span>
+
+                <strong class="small text-success">
+
+                  ${{ saldoAFavorOrigenMonitor(fila.pedido) | number }}
+
+                </strong>
+
+              </div>
+
+            }
+
+            @if (saldoTrasladadoOrigenMonitor(fila.pedido) > 0) {
+
+                  <span class="badge"
+                        style="background:#ede9fe;color:#6d28d9">
+
+                    <i class="feather icon-repeat me-1"></i>
+
+                    Pago trasladado
+
+                  </span>
+
+                  <small class="fw-bold"
+                         style="color:#6d28d9">
+
+                    ${{ saldoTrasladadoOrigenMonitor(fila.pedido) | number }}
+
+                  </small>
+
+                } @else {
+
+                  @if (
+                saldoAFavorOrigenMonitor(fila.pedido) === 0 &&
+                devolucionPendienteMonitor(fila.pedido) === 0
+              ) {
+
+                <small class="text-muted">
+                    Pago histórico
+                  </small>
+
+              }
+
+                }
+
+              } @else {
+
+                <small class="text-muted">
+                  Sin pagos registrados
+                </small>
+
+              }
+
+            </div>
+
+          } @else {
+
+
 
           @if (obtenerAvanceMonitor(fila); as avance) {
 
@@ -1547,6 +1788,24 @@
 
           }
 
+
+
+
+
+          @if (puedeGenerarNovedadMonitor(fila)) {
+
+            <button
+              type="button"
+              class="btn btn-outline-info btn-sm mb-1"
+              (click)="generarNovedadMonitor(fila)">
+
+              <i class="feather icon-alert-triangle me-1"></i>
+
+              Generar novedad
+
+            </button>
+
+          }
 
 
           @if (puedeRealizarCompraMonitor(fila)) {
@@ -1643,6 +1902,10 @@
               </button>
 
             </div>
+
+          }
+
+
 
           }
 

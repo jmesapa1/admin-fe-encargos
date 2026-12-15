@@ -48,7 +48,7 @@ export class PedidoDetalleService {
       );
     }
 
-    return this.pedidosApi.obtenerPedido(id).pipe(
+    return this.pedidosApi.obtenerPedido(id, true).pipe(
 
       switchMap(pedido => {
 

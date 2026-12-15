@@ -240,3 +240,35 @@ select{
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+
+/* GN-06.4.3.4 - Identificacion de pedidos cancelados */
+
+.pedido-cancelado > td:first-child {
+  position: relative;
+}
+
+.pedido-cancelado > td:first-child::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  border-radius: 4px;
+  background: #dc3545;
+}
+
+.badge-pedido-cancelado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid #f1aeb5;
+  border-radius: 6px;
+  color: #b02a37;
+  background: #fff1f2;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}

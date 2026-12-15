@@ -239,6 +239,19 @@
 </div>
 
 <div class="modal-footer">
+  @if (errorAsociacion) {
+    <div class="alert alert-warning w-100 mb-2" role="alert">{{ errorAsociacion }}</div>
+  }
+  @if (seleccionada) {
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="asociando || !puedeComparar"
+      (click)="confirmarAsociacion()">
+      {{ asociando ? 'Asociando…' : 'Confirmar asociación' }}
+    </button>
+  }
+
 
   <small class="text-muted me-auto">
     Consulta y comparacion de productos

@@ -1,0 +1,61 @@
+:host { display: block; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-bottom: 1.25rem; }
+.saldo-general { padding: 1.5rem; border-radius: 1rem; background: #5a4e29; color: #fff; }
+.saldo-general h2 { color: inherit; font-size: 1rem; }
+.saldo-general strong { display: block; font-size: clamp(1.8rem, 4vw, 2.8rem); line-height: 1.15; }
+.saldo-general p { margin: .65rem 0 0; }
+.grupo { margin-top: 1.75rem; }
+.grupo h2 { font-size: 1.2rem; margin-bottom: .85rem; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
+.obligacion { background: #fff; border: 1px solid #e6dfcc; border-radius: .9rem; padding: 1.25rem; }
+.grupo-pendientes .obligacion { border-left: 4px solid #ad7d3a; background: #fffcf5; }
+.encabezado { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
+.encabezado h3 { font-size: 1.1rem; margin: 0 0 .2rem; }
+.encabezado p { margin: 0; color: #665e50; }
+.saldo { background: #f4eedc; color: #534520; border-radius: .65rem; padding: .55rem .8rem; }
+.saldo span, .saldo strong { display: block; }
+.saldo strong { font-size: 1.2rem; }
+.importes { display: flex; flex-wrap: wrap; gap: .55rem 1.5rem; margin: 1rem 0 .75rem; }
+.importes dt { color: #665e50; font-size: .85rem; font-weight: 500; }
+.importes dd { margin: .15rem 0 0; font-weight: 600; }
+.avance span { color: #665e50; font-size: .85rem; }
+progress { appearance: none; display: block; width: 100%; height: .55rem; margin-top: .35rem; border: 0; border-radius: 1rem; overflow: hidden; background: #eee7d9; }
+progress::-webkit-progress-bar { background: #eee7d9; }
+progress::-webkit-progress-value { background: #8b7945; }
+progress::-moz-progress-bar { background: #8b7945; }
+
+.obligacion-sin-abonos { --color-avance: #a65442; --fondo-avance: #f3ddd5; }
+.obligacion-avance-bajo { --color-avance: #b36d24; --fondo-avance: #f7e7d0; }
+.obligacion-avance-medio { --color-avance: #a17d27; --fondo-avance: #f4ebcf; }
+.obligacion-avance-alto { --color-avance: #687637; --fondo-avance: #e9eedc; }
+
+.obligacion:is(.obligacion-sin-abonos, .obligacion-avance-bajo,
+  .obligacion-avance-medio, .obligacion-avance-alto) {
+  border-left: 4px solid var(--color-avance);
+}
+
+.obligacion.obligacion-pagada {
+  --color-avance: #367854;
+  --fondo-avance: #dceee2;
+  background: #f1f8f3;
+  border-color: #a9ccb4;
+  border-left: 4px solid var(--color-avance);
+}
+.obligacion-pagada .saldo { background: var(--fondo-avance); color: #24583a; }
+.obligacion progress { background: var(--fondo-avance, #eee7d9); }
+.obligacion progress::-webkit-progress-bar { background: var(--fondo-avance, #eee7d9); }
+.obligacion progress::-webkit-progress-value { background: var(--color-avance, #8b7945); }
+.obligacion progress::-moz-progress-bar { background: var(--color-avance, #8b7945); }
+
+
+.mes-emision-pendiente {
+  display: inline-block;
+  margin: .2rem 0 .4rem;
+  padding: .2rem .55rem;
+  border-radius: .4rem;
+  background: #f1e8d6;
+  color: #5a4426;
+  font-size: .85rem;
+  font-weight: 600;
+}
+.mes-emision-pendiente::first-letter { text-transform: uppercase; }

@@ -1,0 +1,619 @@
+<div class="card mb-4">
+
+  <div class="card-body">
+
+    <h5 class="mb-3">Novedades</h5>
+
+    <div class="text-muted">
+      <i class="feather icon-home me-2"></i>
+      / Novedades
+    </div>
+
+  </div>
+
+</div>
+
+<div class="card">
+
+  <div class="card-body p-4">
+
+    <div class="d-flex justify-content-between
+                align-items-center mb-4">
+
+      <h6 class="fw-bold mb-0">
+        Monitor de novedades
+      </h6>
+
+      <button
+        class="btn btn-outline-primary"
+        [disabled]="cargando"
+        (click)="cargar()">
+
+        <i class="feather icon-refresh-cw me-1"></i>
+        Actualizar
+
+      </button>
+
+    </div>
+
+    <div class="row g-3 mb-4">
+
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="gn-indicador gn-dorado">
+
+          <b>Novedades activas</b>
+
+          <h3>{{ resultado?.activas ?? '—' }}</h3>
+
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="gn-indicador gn-naranja">
+
+          <b>Pendientes cliente</b>
+
+          <h3>{{ resultado?.pendientesCliente ?? '—' }}</h3>
+
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="gn-indicador gn-verde">
+
+          <b>Solucionadas</b>
+
+          <h3>{{ resultado?.solucionadas ?? '—' }}</h3>
+
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="gn-indicador gn-rojo">
+
+          <b>Pérdidas económicas</b>
+
+          <h3>
+            @if (resultado) {
+              ${{ resultado.perdidasEconomicas | number }}
+            } @else {
+              —
+            }
+          </h3>
+
+        </div>
+      </div>
+
+    </div>
+
+    <div class="row align-items-end g-3 mb-3">
+
+      <div class="col-md-7 col-xl-5">
+
+        <label class="form-label">
+          Buscar novedad
+        </label>
+
+        <input
+          type="search"
+          class="form-control"
+          placeholder="Pedido, producto o motivo"
+          [(ngModel)]="busqueda"
+          (ngModelChange)="pagina = 1">
+
+      </div>
+
+      <div class="col-auto">
+
+        <button
+          class="btn btn-outline-secondary"
+          (click)="limpiar()">
+
+          Limpiar filtros
+
+        </button>
+
+      </div>
+
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+
+      @for (filtro of filtros; track filtro.id) {
+
+        <button
+          class="btn btn-sm"
+          [class.btn-primary]="estado === filtro.id"
+          [class.btn-outline-secondary]="estado !== filtro.id"
+          (click)="cambiarEstado(filtro.id)">
+
+          {{ filtro.nombre }}
+
+        </button>
+
+      }
+
+    </div>
+
+    @if (error) {
+
+      <div class="alert alert-danger">
+        {{ error }}
+      </div>
+
+    }
+
+    @if (cargando) {
+
+      <div class="text-center p-5">
+        <div class="spinner-border text-primary"></div>
+        <p class="mt-3">Consultando novedades...</p>
+      </div>
+
+    } @else if (!error && resultado) {
+
+      <small class="text-muted">
+
+        {{ filtradas.length }} de
+        {{ resultado.total }} novedades
+
+      </small>
+
+      <div class="table-responsive mt-3">
+
+        <table class="table table-hover align-middle">
+
+          <thead>
+            <tr>
+              <th>Pedido</th>
+              <th>Producto</th>
+              <th>Fecha reporte</th>
+              <th>Motivo</th>
+              <th>Estado</th>
+              <th>Pérdida confirmada</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (novedad of visibles; track novedad.id) {
+
+              <tr>
+
+                <td class="fw-bold">
+                  #{{ novedad.pedidoId }}
+                </td>
+
+                <td>{{ novedad.productoNombre }}</td>
+
+                <td class="text-nowrap">
+                  {{ fecha(novedad.fechaCreacion) }}
+                </td>
+
+                <td>{{ etiquetaTipo(novedad.tipo) }}</td>
+
+                <td>
+
+                  @if (importeDevolucionPendiente(novedad); as importe) {
+                    <div class="mb-2">
+                      <span class="badge bg-warning text-dark">
+                        Devolución pendiente · ${{ importe | number }}
+                      </span>
+                    </div>
+                  }
+
+                  <span
+                    class="badge"
+                    [ngClass]="colorEstado(novedad.estado)">
+
+                    {{ etiquetaEstado(novedad.estado) }}
+
+                  </span>
+
+                </td>
+
+                <td class="text-nowrap">
+                  ${{ novedad.impactoEconomico.perdidaConfirmada | number }}
+                </td>
+
+                <td>
+
+                  <button
+                    class="btn btn-sm"
+                    [class.btn-warning]="importeDevolucionPendiente(novedad) !== null"
+                    [class.btn-outline-primary]="importeDevolucionPendiente(novedad) === null"
+                    (click)="verDetalle(novedad, detalleModal)">
+
+                    {{ importeDevolucionPendiente(novedad) !== null
+                      ? 'Gestionar devolución'
+                      : 'Ver detalle' }}
+
+                  </button>
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+
+                <td colspan="7" class="text-center p-5 text-muted">
+
+                  <i class="feather icon-check-circle me-2"></i>
+
+                  No hay novedades para mostrar.
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      @if (filtradas.length > limite) {
+
+        <ngb-pagination
+
+          [collectionSize]="filtradas.length"
+
+          [(page)]="pagina"
+
+          [pageSize]="limite"
+
+          [maxSize]="5"
+
+          [boundaryLinks]="true">
+
+        </ngb-pagination>
+
+      }
+
+    }
+
+  </div>
+
+</div>
+
+
+<ng-template #detalleModal let-modal>
+
+  <div class="modal-header">
+
+    <div>
+
+      <small class="text-muted">
+        Los Encargos de Salomón
+      </small>
+
+      <h4 class="modal-title">
+
+        Detalle de novedad
+
+        @if (seleccionada) {
+          #{{ seleccionada.pedidoId }}
+        }
+
+      </h4>
+
+    </div>
+
+    <button
+      class="btn-close"
+      aria-label="Cerrar"
+      (click)="modal.dismiss()">
+    </button>
+
+  </div>
+
+  <div class="modal-body">
+
+    @if (cargandoDetalle) {
+
+      <div class="text-center p-5">
+        Consultando detalle...
+      </div>
+
+    }
+
+    @if (errorDetalle) {
+
+      <div class="alert alert-danger">
+        {{ errorDetalle }}
+      </div>
+
+    }
+
+    @if (seleccionada; as n) {
+
+      @if (n.estadoDevolucion === 'PENDIENTE' && devolucionLocal) {
+        <section class="alert alert-warning mb-3" aria-labelledby="titulo-devolucion">
+          <h5 id="titulo-devolucion" class="fw-bold mb-2">Devolución pendiente · ${{ n.valorDevolucionPendiente | number }}</h5>
+          <p class="small text-muted">Registro de comprobante en el emulador.</p>
+
+          <label class="form-label" for="fecha-devolucion">Fecha de devolución</label>
+          <input id="fecha-devolucion" type="date" class="form-control mb-3"
+            [(ngModel)]="fechaDevolucion" [disabled]="guardandoDevolucion">
+
+          <label class="form-label" for="referencia-devolucion">Referencia del comprobante</label>
+          <input id="referencia-devolucion" type="text" class="form-control mb-3"
+            maxlength="120" [(ngModel)]="referenciaDevolucion" [disabled]="guardandoDevolucion">
+
+          <button type="button" class="btn btn-primary"
+            [disabled]="guardandoDevolucion || !fechaDevolucion || !referenciaDevolucion.trim()"
+            (click)="confirmarDevolucion()">
+            {{ guardandoDevolucion ? 'Guardando…' : 'Confirmar devolución' }}
+          </button>
+        </section>
+      }
+
+      @if (n.estadoDevolucion === 'CONFIRMADA') {
+        <div class="alert alert-success mt-3">
+          Devolución confirmada · ${{ n.valorDevuelto | number }}
+        </div>
+      }
+
+      @if (errorDevolucion) {
+        <div class="alert alert-danger mt-3" role="alert">{{ errorDevolucion }}</div>
+      }
+
+
+      <div class="border rounded p-3 mb-3">
+
+        <div class="d-flex justify-content-between">
+
+          <h6 class="fw-bold">
+            Información de la novedad
+          </h6>
+
+          <span
+            class="badge"
+            [ngClass]="colorEstado(n.estado)">
+
+            {{ etiquetaEstado(n.estado) }}
+
+          </span>
+
+        </div>
+
+        <p class="mt-3 mb-1">
+          <small class="text-muted">Producto</small>
+        </p>
+
+        <strong>{{ n.productoNombre }}</strong>
+
+        <div class="row mt-3">
+
+          <div class="col-md-6">
+
+            <small class="text-muted">Motivo</small>
+
+            <div>{{ etiquetaTipo(n.tipo) }}</div>
+
+          </div>
+
+          <div class="col-md-6">
+
+            <small class="text-muted">Fecha reporte</small>
+
+            <div>{{ fecha(n.fechaCreacion) }}</div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="border rounded p-3 mb-3">
+
+        <h6 class="fw-bold">
+
+          <i class="feather icon-eye text-success me-2"></i>
+
+          Información visible para el cliente
+
+        </h6>
+
+        <p class="mt-3 mb-0">
+          @if (n.estadoDevolucion === 'PENDIENTE' && n.valorDevolucionPendiente) {
+            Cancelamos tu pedido. Tu devolución de
+            <strong>${{ n.valorDevolucionPendiente | number }}</strong>
+            está pendiente. Te avisaremos cuando quede registrada.
+          } @else if (n.estadoDevolucion === 'CONFIRMADA' && n.valorDevuelto) {
+            Registramos la devolución de
+            <strong>${{ n.valorDevuelto | number }}</strong>
+            correspondiente a tu pedido cancelado.
+          } @else {
+            {{ n.mensajePublico }}
+          }
+        </p>
+
+        @if (n.estado !== 'SOLUCIONADA' && n.estado !== 'CANCELADA') {
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            @for (opcion of n.alternativas; track opcion) {
+              <span class="badge bg-info text-dark">{{ etiquetaAlternativa(opcion) }}</span>
+            }
+          </div>
+        }
+
+        @if (n.alternativaSeleccionada; as alternativa) {
+
+          <p class="mt-3 mb-0">
+            Alternativa seleccionada:
+            <strong>
+              {{ etiquetaAlternativa(alternativa) }}
+            </strong>
+          </p>
+
+        }
+
+      </div>
+
+      <div class="border rounded p-3 mb-3">
+
+        <h6 class="fw-bold">
+
+          <i class="feather icon-lock me-2"></i>
+
+          Observaciones internas
+
+          <span class="badge bg-secondary ms-2">
+            Privado
+          </span>
+
+        </h6>
+
+        <p class="mb-0">
+          {{ n.observacionesInternas || 'Sin observaciones.' }}
+        </p>
+
+      </div>
+
+      <div class="border rounded p-3 mb-3">
+
+        <h6 class="fw-bold">Impacto económico</h6>
+
+        <div class="row g-3 mt-1">
+
+          <div class="col-md-4">
+            <small class="text-muted">Compra original</small>
+            <h5>${{ n.impactoEconomico.valorCompraOriginal | number }}</h5>
+          </div>
+
+          <div class="col-md-4">
+            <small class="text-muted">Pendiente recuperar</small>
+            <h5>${{ n.impactoEconomico.dineroPendienteRecuperar | number }}</h5>
+          </div>
+
+          <div class="col-md-4">
+            <small class="text-muted">Recuperado</small>
+            <h5>${{ n.impactoEconomico.dineroRecuperado | number }}</h5>
+          </div>
+
+          <div class="col-md-4">
+            <small class="text-muted">Costos adicionales</small>
+            <h5>${{ n.impactoEconomico.costosAdicionales | number }}</h5>
+          </div>
+
+          <div class="col-md-4">
+            <small class="text-muted">Pérdida confirmada</small>
+            <h5 class="text-danger">${{ n.impactoEconomico.perdidaConfirmada | number }}</h5>
+          </div>
+
+        </div>
+
+        @if (n.impactoEconomico.observaciones) {
+
+          <p class="text-muted mb-0">
+            {{ n.impactoEconomico.observaciones }}
+          </p>
+
+        }
+
+      </div>
+
+      <div class="border rounded p-3 mb-3">
+
+        <h6 class="fw-bold">
+          Historial de gestión interna
+        </h6>
+
+        @for (
+          evento of n.historialInterno;
+          track evento.id
+        ) {
+
+          <div class="border-start ps-3 py-2 mt-2">
+
+            <small class="text-muted">
+              {{ fecha(evento.fecha) }}
+            </small>
+
+            <div>{{ evento.descripcion }}</div>
+
+          </div>
+
+        }
+
+      </div>
+
+      <div class="border rounded p-3">
+
+        <h6 class="fw-bold">
+          Historial visible para el cliente
+        </h6>
+
+        @for (
+          evento of n.historialPublico;
+          track evento.id
+        ) {
+
+          <div class="border-start ps-3 py-2 mt-2">
+
+            <small class="text-muted">
+              {{ fecha(evento.fecha) }}
+            </small>
+
+            <div>{{ evento.mensaje }}</div>
+
+          </div>
+
+        }
+
+      </div>
+
+      @if (n.solucionAplicada) {
+
+        <div class="alert alert-success mt-3">
+
+          <strong>Solución registrada:</strong>
+
+          <p class="mb-0">{{ n.solucionAplicada }}</p>
+
+        </div>
+
+      }
+
+    }
+
+  </div>
+
+  <div class="modal-footer">
+
+    @if (
+      seleccionada &&
+      seleccionada.estado !== 'SOLUCIONADA' &&
+      seleccionada.estado !== 'CANCELADA'
+    ) {
+
+      <button
+        class="btn btn-primary"
+        (click)="abrirResolucionNovedad(seleccionada)">
+
+        <i class="feather icon-settings me-1"></i>
+
+        Resolver novedad
+
+      </button>
+
+    }
+
+
+
+    <button
+      class="btn btn-secondary"
+      (click)="modal.dismiss()">
+
+      Cerrar
+
+    </button>
+
+  </div>
+
+</ng-template>

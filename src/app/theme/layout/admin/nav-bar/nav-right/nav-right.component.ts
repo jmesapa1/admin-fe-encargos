@@ -1,3 +1,8 @@
+import { inject as injectDatosGenerales } from '@angular/core';
+import { HttpClient as HttpDatosGenerales, HttpErrorResponse as ErrorDatosGenerales } from '@angular/common/http';
+import { firstValueFrom as respuestaDatosGenerales } from 'rxjs';
+import { environment as entornoDatosGenerales } from 'src/environments/environment';
+import { NotificacionesService as AvisosDatosGenerales } from 'src/app/core/notificaciones/notificaciones.service';
 // Angular Import
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -27,6 +32,50 @@ import { PedidosService } from 'src/app/services/pedidos/pedidos.service';
   ]
 })
 export class NavRightComponent {
+  private readonly httpDatosGenerales = injectDatosGenerales(HttpDatosGenerales);
+  private readonly avisosDatosGenerales = injectDatosGenerales(AvisosDatosGenerales);
+  actualizandoDatosGenerales = false;
+
+  async actualizarDatosGenerales(evento: MouseEvent): Promise<void> {
+    evento.stopPropagation();
+    if (this.actualizandoDatosGenerales) return;
+    if (entornoDatosGenerales.useEmulators && !entornoDatosGenerales.production) {
+      this.avisosDatosGenerales.mostrar({
+        tipo: 'advertencia',
+        titulo: 'Actualización general',
+        mensaje: 'Abre una sesión conectada a producción para sincronizar con Alegra.'
+      });
+      return;
+    }
+    if (!window.confirm('¿Actualizar pedidos, compras, pagos y proveedores desde Alegra?')) return;
+
+    this.actualizandoDatosGenerales = true;
+    try {
+      const respuesta = await respuestaDatosGenerales(this.httpDatosGenerales.post<{
+        success: boolean;
+        data?: { estado?: string; mensaje?: string };
+        message?: string;
+      }>(entornoDatosGenerales.apiBaseUrl + '/sincronizacion/ejecutar',
+        { alcance: 'todos', forzar: true }));
+      const completada = respuesta.success && respuesta.data?.estado === 'COMPLETADA';
+      this.avisosDatosGenerales.mostrar({
+        tipo: completada ? 'exito' : 'advertencia',
+        titulo: completada ? 'Datos sincronizados' : 'Actualización general',
+        mensaje: respuesta.data?.mensaje || respuesta.message || 'Revisa el resultado de la sincronización.'
+      });
+    } catch (error) {
+      const mensaje = error instanceof ErrorDatosGenerales
+        ? error.error?.data?.mensaje ?? error.error?.message : null;
+      this.avisosDatosGenerales.mostrar({
+        tipo: 'advertencia',
+        titulo: 'Actualización sin confirmar',
+        mensaje: typeof mensaje === 'string' ? mensaje : 'No se pudo confirmar la sincronización general.'
+      });
+    } finally {
+      this.actualizandoDatosGenerales = false;
+    }
+  }
+
 
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);

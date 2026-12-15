@@ -1,0 +1,38 @@
+.gn-indicador {
+  color: white;
+  border-radius: 18px;
+  min-height: 108px;
+  padding: 22px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .12);
+
+  h3 {
+    color: white;
+    margin: 8px 0 0;
+    font-weight: 700;
+  }
+}
+
+.gn-dorado {
+  background: linear-gradient(135deg, #f4d36c, #a77a0b);
+}
+
+.gn-naranja {
+  background: linear-gradient(135deg, #ffcc80, #f59e0b);
+}
+
+.gn-verde {
+  background: linear-gradient(135deg, #26cdb7, #118c7e);
+}
+
+.gn-rojo {
+  background: linear-gradient(135deg, #ff496b, #e41857);
+}
+
+table th {
+  white-space: nowrap;
+}

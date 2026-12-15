@@ -1,3 +1,12 @@
+import { inject as injectSyncPedidos } from '@angular/core';
+import { HttpClient as HttpSyncPedidos, HttpErrorResponse as ErrorSyncPedidos } from '@angular/common/http';
+import { firstValueFrom as respuestaSyncPedidos } from 'rxjs';
+import { environment as entornoSyncPedidos } from 'src/environments/environment';
+
+import {
+  GenerarNovedadApiComponent
+} from '../modal/generar-novedad-api/generar-novedad-api.component';
+
 
 import type {
   SaldosVencidosResultado
@@ -698,7 +707,147 @@ private readonly pedidosMonitor =
 
   }
 
-  cargarMonitor(): void {
+
+  modalNovedadAbierto = false;
+
+
+  puedeGenerarNovedadMonitor(fila: PedidoFila): boolean {
+
+    const compra = fila.compra;
+
+    return Boolean(
+
+      compra &&
+
+      fila.estadoRelacionCompra === 'ASOCIADA' &&
+
+      !fila.consolidadoId &&
+
+      compra.seguimiento.estado ===
+        fila.estadoSeguimiento &&
+
+      (
+        (
+          fila.estadoSeguimiento === 'PENDIENTE' &&
+          fila.estadoAdquisicion === 'PENDIENTE_COMPRA'
+        ) ||
+        (
+          fila.estadoSeguimiento === 'EN_CAMINO_USA' &&
+          fila.estadoAdquisicion === 'COMPRADO'
+        )
+      ) &&
+
+      !this.modalNovedadAbierto
+
+    );
+
+  }
+
+  generarNovedadMonitor(fila: PedidoFila): void {
+
+    if (!this.puedeGenerarNovedadMonitor(fila)) return;
+
+    this.modalNovedadAbierto = true;
+
+    const modal = this.modalService.open(
+      GenerarNovedadApiComponent,
+      {
+        size: 'lg',
+        centered: true,
+        scrollable: true,
+        backdrop: 'static',
+        keyboard: false
+      }
+    );
+
+    const componente: GenerarNovedadApiComponent =
+      modal.componentInstance;
+
+    componente.fila = fila;
+
+    modal.result.then(
+
+      resultado => {
+
+        this.modalNovedadAbierto = false;
+
+        if (resultado?.id) {
+
+          this.cargarMonitor();
+
+          this.notificaciones.mostrar({
+
+            tipo: 'exito',
+
+            titulo: 'Novedad registrada',
+
+            mensaje: 'Pedido #' + fila.id
+
+          });
+
+        }
+
+      },
+
+      () => {
+        this.modalNovedadAbierto = false;
+      }
+
+    );
+
+  }
+
+
+  creditosActivosMonitor(pedido: PedidoHttp) {
+
+    return (pedido.creditosAplicados ?? [])
+      .filter(credito => credito.contabilizado);
+
+  }
+
+  private readonly httpSyncPedidos = injectSyncPedidos(HttpSyncPedidos);
+  sincronizandoPedidos = false;
+
+  async actualizarPedidosDesdeAlegra(): Promise<void> {
+    if (this.sincronizandoPedidos || this.cargandoMonitor) return;
+
+    if (entornoSyncPedidos.useEmulators && !entornoSyncPedidos.production) {
+      this.cargarMonitor(true);
+      return;
+    }
+
+    this.sincronizandoPedidos = true;
+    try {
+      const respuesta = await respuestaSyncPedidos(this.httpSyncPedidos.post<{
+        success: boolean;
+        data?: { estado: string; mensaje?: string };
+        message?: string;
+      }>(entornoSyncPedidos.apiBaseUrl + '/sincronizacion/ejecutar',
+        { alcance: 'recientes', forzar: true }));
+
+      const estado = respuesta.data?.estado;
+      const completada = respuesta.success && estado === 'COMPLETADA';
+      if (completada || estado === 'PARCIAL') this.cargarMonitor(true);
+
+      this.notificaciones.mostrar({
+        tipo: completada ? 'exito' : 'advertencia',
+        titulo: completada ? 'Pedidos sincronizados' : 'Sincronización de pedidos',
+        mensaje: respuesta.data?.mensaje || respuesta.message || 'Revisa el resultado de la sincronización.'
+      });
+    } catch (error) {
+      const mensaje = error instanceof ErrorSyncPedidos
+        ? error.error?.data?.mensaje ?? error.error?.message : null;
+      this.notificaciones.mostrar({
+        tipo: 'advertencia',
+        titulo: 'Sincronización sin confirmar',
+        mensaje: typeof mensaje === 'string' ? mensaje : 'No se pudo completar la solicitud.'
+      });
+    } finally {
+      this.sincronizandoPedidos = false;
+    }
+  }
+
+  cargarMonitor(conservarIndicadores = false): void {
 
     if (this.cargandoMonitor || this.modalAbonoAbierto) {
       return;
@@ -706,7 +855,7 @@ private readonly pedidosMonitor =
 
     this.cargandoMonitor = true;
     this.errorMonitor = null;
-    this.indicadoresMonitor = null;
+    if (!conservarIndicadores) this.indicadoresMonitor = null;
 
     this.cargarAlertasRecepcionGC();
 
@@ -912,6 +1061,51 @@ private readonly pedidosMonitor =
     );
   }
 
+  abrirRotuloPedido(plantilla: import('@angular/core').TemplateRef<unknown>): void {
+    this.modalService.open(plantilla, {
+      centered: true,
+      ariaLabelledBy: 'titulo-rotulo-pedido'
+    });
+  }
+
+  saldoParaRotuloPedido(saldo: number | string | null | undefined): string {
+    if (saldo === null || saldo === undefined || saldo === '') return 'No disponible';
+
+    const valor = Number(saldo);
+    return Number.isFinite(valor)
+      ? new Intl.NumberFormat('es-CO', {
+          style: 'currency',
+          currency: 'COP',
+          maximumFractionDigits: 0
+        }).format(valor)
+      : 'No disponible';
+  }
+
+  fechaLlegadaRotulo(pedido: PedidoHttp): string | null {
+    const valor: unknown = pedido.seguimiento?.fechas?.esperaDespacho;
+    let fecha: Date;
+
+    if (typeof valor === 'string' && valor) {
+      fecha = new Date(valor);
+    } else if (valor && typeof valor === 'object') {
+      const timestamp = valor as { seconds?: number; _seconds?: number };
+      const segundos = timestamp.seconds ?? timestamp._seconds;
+      if (typeof segundos !== 'number') return null;
+      fecha = new Date(segundos * 1000);
+    } else {
+      return null;
+    }
+
+    return Number.isFinite(fecha.getTime())
+      ? new Intl.DateTimeFormat('es-CO', {
+          timeZone: 'America/Bogota',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        }).format(fecha)
+      : null;
+  }
+
   registrarAbonoMonitor(pedido: PedidoHttp): void {
 
     if (!this.puedeAbonarMonitor(pedido)) {
@@ -941,7 +1135,23 @@ private readonly pedidosMonitor =
     componente.pedidoId = pedidoId;
 
     modal.result.then(
-      (resultado: RegistrarAbonoHttpResult) => {
+      (resultado: RegistrarAbonoHttpResult | {
+        aplicacionId: string;
+        pedidoId: string;
+        valor: number;
+      }) => {
+        if (resultado && 'aplicacionId' in resultado) {
+          this.modalAbonoAbierto = false;
+          this.cargarMonitor();
+          this.notificaciones.mostrar({
+            tipo: 'exito',
+            titulo: 'Saldo a favor aplicado',
+            mensaje: 'Pedido #' + resultado.pedidoId,
+            valor: resultado.valor,
+            simulado: true
+          });
+          return;
+        }
 
         this.modalAbonoAbierto = false;
 
@@ -977,6 +1187,13 @@ private readonly pedidosMonitor =
         });
       },
       (motivo: unknown) => {
+        if (motivo === 'SALDO_REQUIERE_VERIFICACION') {
+          this.modalAbonoAbierto = false;
+          this.cargarMonitor();
+          this.marcarPagoPendienteVerificacion(pedidoId);
+          return;
+        }
+
 
         this.modalAbonoAbierto = false;
 
@@ -1080,6 +1297,7 @@ private readonly pedidosMonitor =
         centered: true,
         scrollable: true,
         backdrop: 'static',
+        keyboard: false,
         ariaLabelledBy: 'asociar-compra-api-title'
       }
     );
@@ -1090,8 +1308,9 @@ private readonly pedidosMonitor =
     componente.pedidoId = fila.pedido.alegraId;
 
     modal.result.then(
-      () => {
+      (resultado: unknown) => {
         this.modalAsociacionAbierto = false;
+        if (resultado === 'asociada') this.cargarMonitor();
       },
       () => {
         this.modalAsociacionAbierto = false;
@@ -1387,6 +1606,64 @@ private readonly pedidosMonitor =
         }
       }
     );
+  }
+
+  devolucionPendienteMonitor(pedido: PedidoHttp): number {
+    const vistas = new Set<string>();
+    let centavos = 0;
+
+    for (const nota of pedido.notasCreditoOrigen ?? []) {
+      const valor = nota.valorPendienteDevolucion ?? 0;
+      if (
+        vistas.has(nota.notaCreditoId) ||
+        !['open', 'closed', 'active'].includes(nota.estado.trim().toLowerCase()) ||
+        !Number.isFinite(valor) ||
+        valor <= 0
+      ) continue;
+
+      vistas.add(nota.notaCreditoId);
+      centavos += Math.round(valor * 100);
+    }
+
+    return centavos / 100;
+  }
+
+  saldoAFavorOrigenMonitor(pedido: PedidoHttp): number {
+
+    const vistas = new Set<string>();
+
+    return (pedido.notasCreditoOrigen ?? [])
+      .reduce((total, nota) => {
+
+        if (vistas.has(nota.notaCreditoId)) {
+          return total;
+        }
+
+        vistas.add(nota.notaCreditoId);
+
+        const disponible =
+          nota.saldoDisponibleIndividual ?? 0;
+
+        return Number.isFinite(disponible) &&
+          disponible > 0
+
+          ? total + Math.round(disponible * 100)
+
+          : total;
+
+      }, 0) / 100;
+
+  }
+
+  saldoTrasladadoOrigenMonitor(pedido: PedidoHttp): number {
+
+    return (pedido.notasCreditoOrigen ?? [])
+      .reduce(
+        (total, nota) =>
+          total + (nota.valorTrasladado ?? 0),
+        0
+      );
+
   }
 
   verDetallePedidoMonitor(pedidoId: string): void {

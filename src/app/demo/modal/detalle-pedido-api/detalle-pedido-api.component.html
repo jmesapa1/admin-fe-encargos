@@ -8,6 +8,15 @@
 
     <h5 id="detalle-pedido-api-title" class="modal-title mb-0">
       Detalle del pedido #{{ pedidoId }}
+
+      @if (detalle?.pedido?.seguimiento?.estado === 'CANCELADO') {
+
+        <span class="badge bg-danger ms-2 align-middle">
+          Cancelado
+        </span>
+
+      }
+
     </h5>
 
   </div>
@@ -80,7 +89,20 @@
           </span>
 
           <div class="detalle-valor">
-            {{ data.pedido.factura.clienteNombre }}
+            @let nombreOriginal = data.pedido.factura.clienteNombre ?? '';
+            @let separadorInstagram = nombreOriginal.indexOf('/');
+            {{ (separadorInstagram > 0
+              ? nombreOriginal.slice(0, separadorInstagram)
+              : nombreOriginal).trim() }}
+            @if (separadorInstagram > 0) {
+              @let instagram = nombreOriginal.slice(separadorInstagram + 1).trim();
+              @if (instagram && instagram !== '@') {
+                <div class="mt-2">
+                  <span class="detalle-label">Instagram</span>
+                  <div>{{ instagram.startsWith('@') ? instagram : '@' + instagram }}</div>
+                </div>
+              }
+            }
           </div>
 
         </div>
@@ -97,6 +119,24 @@
 
         </div>
 
+        @if (data.pedido.contactoCliente?.identificacion; as valor) {
+          <div class="col-md-4">
+            <span class="detalle-label">Identificación</span>
+            <div class="detalle-valor text-break">{{ valor }}</div>
+          </div>
+        }
+        @if (data.pedido.contactoCliente?.celular; as valor) {
+          <div class="col-md-4">
+            <span class="detalle-label">Celular</span>
+            <div class="detalle-valor text-break">{{ valor }}</div>
+          </div>
+        }
+        @if (data.pedido.contactoCliente?.correo; as valor) {
+          <div class="col-md-4">
+            <span class="detalle-label">Correo electrónico</span>
+            <div class="detalle-valor text-break">{{ valor }}</div>
+          </div>
+        }
       </div>
 
     </section>
@@ -273,7 +313,23 @@
           </span>
 
           <div class="detalle-valor">
-            {{ etiquetaEstado(data.pedido.factura.estado) }}
+            @if (data.pedido.seguimiento.estado === 'CANCELADO') {
+
+              <span class="badge bg-danger">Cancelado</span>
+
+              @if (data.pedido.factura.totalPagado > 0) {
+
+                <small class="d-block text-muted mt-1">
+                  Conserva pagos históricos
+                </small>
+
+              }
+
+            } @else {
+
+              {{ etiquetaEstado(data.pedido.factura.estado) }}
+
+            }
           </div>
 
         </div>
@@ -528,7 +584,16 @@
 
           @if (data.compra; as compraResumen) {
 
-            @if (compraResumen.estadoAdquisicion === 'COMPRADO') {
+            @if (
+              compraResumen.seguimiento.estado === 'CANCELADO' ||
+              compraResumen.factura.estado === 'void'
+            ) {
+
+              <span class="badge bg-danger">
+                Compra cancelada
+              </span>
+
+            } @else if (compraResumen.estadoAdquisicion === 'COMPRADO') {
               <span>
                 <i class="fa fa-check text-success me-1"></i>
                 Comprado
@@ -626,7 +691,16 @@
             </span>
 
             <div class="detalle-valor">
-              @if (compra.estadoAdquisicion === 'PENDIENTE_COMPRA') {
+              @if (
+                compra.seguimiento.estado === 'CANCELADO' ||
+                compra.factura.estado === 'void'
+              ) {
+
+                <span class="badge bg-danger">
+                  Cancelada
+                </span>
+
+              } @else if (compra.estadoAdquisicion === 'PENDIENTE_COMPRA') {
                 <span
                   class="estado-badge"
                   [style.--estado-color]="estadoVisual('FALTA_COMPRAR').color"
@@ -1045,7 +1119,10 @@
         {{ titulo }}
       </h6>
 
-      @if (entidad.pagos.length > 0) {
+      @if (
+        entidad.pagos.length > 0 ||
+        (entidad.creditosAplicados?.length ?? 0) > 0
+      ) {
 
         <div class="table-responsive">
 
@@ -1109,7 +1186,129 @@
 
               }
 
-            </tbody>
+
+
+              @for (
+                credito of entidad.creditosAplicados ?? [];
+                track credito.aplicacionId
+              ) {
+
+                <tr>
+
+                  <td>
+
+                    @if (credito.fecha) {
+
+                      {{ credito.fecha | date:'dd/MM/yyyy' }}
+
+                    } @else {
+
+                      <small class="text-muted">
+                        NC: {{ credito.fechaNotaCredito | date:'dd/MM/yyyy' }}
+                      </small>
+
+                    }
+
+                  </td>
+
+                  <td>
+
+                    @if (logoMetodoPago(credito.metodoPagoOrigen); as logo) {
+
+                <img
+                  [src]="logo.src"
+                  [alt]="logo.alt"
+                  [title]="logo.alt + ' - Medio de pago original'"
+                  [style.max-width.px]="logo.ancho"
+                  style="height:auto;max-height:26px;object-fit:contain;"
+                  class="me-2">
+
+              }
+
+              <span
+                      class="badge"
+                      style="background: #ede9fe; color: #6d28d9;">
+
+                      <i class="feather icon-repeat me-1"></i>
+
+                      Pago trasladado
+
+                    </span>
+
+              @if ((credito.metodosPagoOrigen?.length ?? 0) > 1) {
+
+                <small class="d-block text-muted">
+
+                  Métodos del pedido de origen:
+                  {{ credito.metodosPagoOrigen?.join(', ') }}
+
+                </small>
+
+              }
+
+
+                    <small class="d-block mt-1 text-muted">
+
+                      Nota crédito #{{ credito.numeroNotaCredito }}
+
+                    </small>
+
+                    <small class="d-block text-muted">
+
+                      Origen:
+
+                      @for (origenId of credito.facturasOrigenIds;
+                            track origenId) {
+
+                        <button
+                          type="button"
+                          class="btn btn-link btn-sm p-0 me-1"
+                          [disabled]="cargando || cargandoLogistica ||
+                                      origenId === pedidoId"
+                          [attr.aria-label]="'Consultar pedido ' + origenId"
+                          (click)="abrirPedidoOrigen(origenId)">
+
+                          #{{ origenId }}
+
+                          <i class="feather icon-external-link ms-1"></i>
+
+                        </button>
+
+                      }
+
+                    </small>
+
+                  </td>
+
+                  <td>
+
+                    @if (credito.contabilizado) {
+
+                      <span class="text-success">
+                        Contabilizado
+                      </span>
+
+                    } @else {
+
+                      <span class="text-muted">
+                        No contabilizado
+                      </span>
+
+                    }
+
+                  </td>
+
+                  <td class="text-end fw-bold">
+
+                    {{ credito.valorAplicado | currency:'COP':'$':'1.0-2' }}
+
+                  </td>
+
+                </tr>
+
+              }
+
+</tbody>
 
           </table>
 
@@ -1123,14 +1322,54 @@
 
       }
 
+
+      @if (
+        (entidad.resumenPagos.totalCreditosAplicados ?? 0) > 0
+      ) {
+
+        <div class="d-flex justify-content-between mb-2">
+
+          <small class="text-muted">
+            Pagos recibidos
+          </small>
+
+          <strong>
+            {{ entidad.resumenPagos.totalRegistrado | currency:'COP':'$':'1.0-2' }}
+          </strong>
+
+        </div>
+
+        <div class="d-flex justify-content-between mb-2">
+
+          <small class="text-muted">
+
+            <i class="feather icon-repeat me-1"></i>
+
+            Saldo a favor aplicado
+
+          </small>
+
+          <strong style="color: #6d28d9;">
+
+            {{ entidad.resumenPagos.totalCreditosAplicados | currency:'COP':'$':'1.0-2' }}
+
+          </strong>
+
+        </div>
+
+        <hr class="my-2">
+
+      }
+
       <div class="d-flex justify-content-between mb-2">
 
         <small class="text-muted">
-          Total registrado en historial
+          Total conciliado
         </small>
 
         <strong>
-          {{ resumen.totalPagosRegistrados | currency:'COP':'$':'1.0-2' }}
+          {{ (entidad.resumenPagos.totalConciliado ??
+          resumen.totalPagosRegistrados) | currency:'COP':'$':'1.0-2' }}
         </strong>
 
       </div>
@@ -1186,7 +1425,74 @@
 
       }
 
-    </ng-template>
+
+
+      @if (
+        (entidad.notasCreditoOrigen?.length ?? 0) > 0
+      ) {
+
+        <div class="border rounded p-3 mt-3">
+
+          <h6 class="fw-bold">
+
+            <i class="feather icon-file-text me-1"></i>
+
+            Notas crédito sobre esta factura
+
+          </h6>
+
+          @for (
+            nota of entidad.notasCreditoOrigen;
+            track nota.notaCreditoId
+          ) {
+
+            <div class="border-bottom py-2">
+
+              <div class="d-flex justify-content-between">
+
+                <strong>
+
+                  Nota crédito #{{ nota.numeroNotaCredito }}
+
+                </strong>
+
+                <strong>
+
+                  {{ nota.valorAcreditado | currency:'COP':'$':'1.0-2' }}
+
+                </strong>
+
+              </div>
+
+              <small class="text-muted">
+
+                {{ nota.fecha | date:'dd/MM/yyyy' }}
+
+                · {{ nota.estado }}
+
+              </small>
+
+              <div>
+
+                <small class="text-muted">
+
+                  Saldo disponible de la nota:
+
+                  {{ nota.saldoDisponible | currency:'COP':'$':'1.0-2' }}
+
+                </small>
+
+              </div>
+
+            </div>
+
+          }
+
+        </div>
+
+      }
+
+</ng-template>
 
 
 

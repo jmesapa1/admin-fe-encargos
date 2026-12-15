@@ -1,10 +1,12 @@
 <ul class="navbar-nav ms-auto">
   <li>
     <div class="dropdown" ngbDropdown placement="auto">
-      <a ngbDropdownToggle href="javascript:">
-        <i class="icon feather icon-refresh-cw" (click)="refrescarInfo()" title="Notification"></i>
-        <span class="badge bg-danger"><span class="sr-only"></span></span>
-      </a>
+      <button type="button" class="btn btn-link text-white p-0"
+  title="Actualizar todos los datos" aria-label="Actualizar todos los datos"
+  [disabled]="actualizandoDatosGenerales"
+  (click)="actualizarDatosGenerales($event)">
+  <i class="feather icon-refresh-cw" aria-hidden="true"></i>
+</button>
       <div ngbDropdownMenu class="dropdown-menu dropdown-menu-end notification">
         <div class="noti-head">
           <h6 class="d-inline-block m-b-0">Notifications</h6>

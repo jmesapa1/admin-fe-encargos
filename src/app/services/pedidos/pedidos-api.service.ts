@@ -40,15 +40,22 @@ export class PedidosApiService {
         }
       })
       .pipe(
-        map(response => response.data)
+        map(response => response.data.filter(({ factura }) => {
+          const productoId = String(factura?.productoId ?? '').trim();
+          const nombre = String(factura?.productoNombre ?? '').trim().toUpperCase();
+          const esPrestamo = productoId === '1055' ||
+            (!productoId && (nombre === 'PRESTAMO' || nombre === 'PRÉSTAMO'));
+          return !esPrestamo;
+        }))
       );
   }
 
-  obtenerPedido(id: string): Observable<PedidoHttp> {
+  obtenerPedido(id: string, incluirContacto = false): Observable<PedidoHttp> {
 
     return this.http
       .get<PedidoHttpResponse>(
-        `${this.url}/${encodeURIComponent(id)}`
+        `${this.url}/${encodeURIComponent(id)}`,
+        incluirContacto ? { params: { incluirContacto: '1' } } : {}
       )
       .pipe(
         map(response => response.data)

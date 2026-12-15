@@ -1,0 +1,243 @@
+<section class="card">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <h1 class="h3 mb-0">Ingresos y gastos</h1>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-success"
+            (click)="abrirCrearMovimiento('in', crearMovimiento)">Crear ingreso</button>
+        <button type="button" class="btn btn-warning"
+          (click)="abrirCrearMovimiento('out', crearMovimiento)">Crear egreso</button>
+      </div>
+    </div>
+
+    <section class="mb-4" aria-labelledby="titulo-saldos-cuentas">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 id="titulo-saldos-cuentas" class="h5 mb-1">Saldos en Alegra</h2>
+          @if (consultadoEn(); as fecha) {
+            <small class="text-muted">Consultado {{ fecha | date:'dd/MM/yyyy HH:mm':'-0500' }}</small>
+          }
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary"
+          [disabled]="cargandoSaldos()" (click)="consultarSaldos()">
+          {{ cargandoSaldos() ? 'Consultando…' : 'Actualizar saldos' }}
+        </button>
+      </div>
+
+      @if (errorSaldos()) {
+        <p class="alert alert-warning" role="alert">{{ errorSaldos() }}</p>
+      }
+
+      <div class="row g-3">
+        @for (cuenta of saldos(); track cuenta.id) {
+          <div class="col-12 col-md-4">
+            <article class="border rounded p-3 h-100">
+              <h3 class="h6 mb-2">{{ cuenta.nombre }}</h3>
+              @if (cuenta.saldo !== null) {
+                <strong class="h4 mb-0" [class.text-danger]="cuenta.saldo < 0">
+                  {{ cuenta.saldo | currency:cuenta.moneda:'symbol':'1.0-2' }}
+                </strong>
+              } @else {
+                <span class="text-muted">Saldo no disponible</span>
+              }
+            </article>
+          </div>
+        }
+      </div>
+    </section>
+
+    <div class="d-flex flex-wrap align-items-end gap-3 mb-4">
+      <div>
+        <label class="form-label" for="movimientos-mes">Mes</label>
+        <input #periodo id="movimientos-mes" type="month" class="form-control"
+          [value]="mes()" [disabled]="cargando()"
+          (change)="mes.set(periodo.value || mes()); periodo.value = mes(); consultar()">
+      </div>
+
+      <div>
+        <label class="form-label" for="movimientos-tipo">Tipo de movimiento</label>
+        <select #filtroTipo id="movimientos-tipo" class="form-select" [value]="tipo()" (change)="tipo.set(filtroTipo.value)">
+          <option value="">Todos</option>
+          <option value="in">Ingresos</option>
+          <option value="out">Egresos</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="form-label" for="movimientos-cuenta">Cuenta</label>
+        <select #filtroCuenta id="movimientos-cuenta" class="form-select"
+          [value]="cuenta()" (change)="cuenta.set(filtroCuenta.value)">
+          <option value="">Todas las cuentas</option>
+          @for (opcion of cuentas(); track opcion[0]) {
+            <option [value]="opcion[0]">{{ opcion[1] }}</option>
+          }
+        </select>
+      </div>
+
+      <button type="button" class="btn btn-outline-primary"
+        [disabled]="cargando()" (click)="consultar()">Actualizar</button>
+    </div>
+
+    @if (cargando()) {
+      <p role="status">Cargando movimientos…</p>
+    } @else if (error()) {
+      <p class="alert alert-warning" role="alert">{{ error() }}</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr><th scope="col" class="text-nowrap">ID del movimiento</th><th>Fecha</th><th>Movimiento</th><th>Cuenta</th><th>Concepto y detalle</th><th class="text-end">Valor</th></tr>
+          </thead>
+          <tbody>
+            @for (movimiento of visibles(); track movimiento.id) {
+              <tr>
+                <td class="text-nowrap">{{ movimiento.id }}</td>
+                <td>{{ movimiento.fecha | date:'dd/MM/yyyy':'UTC' }}</td>
+                <td>
+                  <span class="badge" [class.text-bg-success]="movimiento.tipo === 'in'"
+                    [class.text-bg-warning]="movimiento.tipo === 'out'">
+                    {{ movimiento.tipo === 'in' ? 'Ingreso' : 'Egreso' }}
+                  </span>
+                </td>
+                <td>{{ movimiento.cuenta }}</td>
+                <td>
+                  @let detalleAbono = (movimiento.detalle ?? '').trim();
+                  @if (movimiento.tipo === 'out' && detalleAbono.startsWith('Abono a la obligación #')) {
+                    <strong>{{ detalleAbono.replace('Abono a la obligación #', 'Abono a obligación #') }}</strong>
+                    @if (movimiento.detalleObligacion) {
+                      <div class="text-muted">{{ movimiento.detalleObligacion }}</div>
+                    }
+                  } @else {
+                    <strong>{{ movimiento.concepto }}</strong>
+                    @if (movimiento.cliente) {
+                      <div>{{ movimiento.cliente }}</div>
+                    }
+                    @if (movimiento.pedidosAsociados?.length) {
+                      <div class="small text-muted">
+                        @for (pedido of movimiento.pedidosAsociados; track pedido) {
+                          <button type="button" class="btn btn-link btn-sm p-0 me-2 text-nowrap" (click)="abrirPedido(pedido)">Pedido #{{ pedido }}</button>
+                        }
+                      </div>
+                    } @else if (movimiento.facturasAsociadas?.length) {
+                      <div class="small text-muted">
+                        @for (factura of movimiento.facturasAsociadas; track factura) {
+                          <span class="me-2 text-nowrap">Factura #{{ factura }}</span>
+                        }
+                      </div>
+                    }
+                    @for (compra of movimiento.comprasAsociadas ?? []; track compra.id) {
+                      <div class="mt-1">
+                        @if (compra.referencia) { <div>{{ compra.referencia }}</div> }
+                        <div class="small text-muted">
+                          <span>Compra #{{ compra.numero }}</span>
+                          @if (compra.pedidoId; as pedidoId) {
+                            <span aria-hidden="true"> · </span>
+                            <button type="button" class="btn btn-link btn-sm p-0"
+                              (click)="abrirPedido(pedidoId)">Pedido #{{ pedidoId }}</button>
+                          }
+                        </div>
+                      </div>
+                    }
+                    @if (movimiento.detalle) { <div class="text-muted">{{ movimiento.detalle }}</div> }
+                  }
+                </td>
+                <td class="text-end text-nowrap">
+                  {{ movimiento.valor | currency:'COP':'symbol':'1.0-2' }}
+                  @if (puedeEliminarPago(movimiento.id)) {
+                    <button type="button" class="btn btn-sm btn-outline-danger ms-2"
+                      [disabled]="!!eliminandoPago() || cargando()"
+                      (click)="eliminarPago(movimiento)">Eliminar pago</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-muted">No hay movimientos para este filtro.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>
+
+<ng-template #crearMovimiento let-modal>
+  <div class="modal-header">
+    <h2 id="titulo-crear-movimiento" class="modal-title h5">
+      {{ tipoNuevo() === 'in' ? 'Crear ingreso' : 'Crear egreso' }}{{ movimientosDemo ? ' de prueba' : '' }}
+    </h2>
+    <button type="button" class="btn-close" aria-label="Cerrar"
+      [disabled]="guardandoMovimiento()" (click)="modal.dismiss()"></button>
+  </div>
+  <form ngNativeValidate (submit)="$event.preventDefault(); guardarMovimientoDemo(
+    fecha.value, cuentaMovimiento(), concepto.value, monto.value, detalle.value, modal)">
+    <div class="modal-body">
+      <fieldset [disabled]="guardandoMovimiento()">
+        <fieldset class="mb-3">
+          <legend class="form-label fs-6">
+            Cuenta de {{ tipoNuevo() === 'in' ? 'entrada' : 'salida' }}
+          </legend>
+          <div class="row g-2">
+            @for (cuenta of cuentasRegistro; track cuenta.id) {
+              <div class="col-6 col-sm-4">
+                <input type="radio" class="btn-check" name="cuenta-movimiento"
+                  [id]="'mov-cuenta-' + cuenta.id" [value]="cuenta.id"
+                  [checked]="cuentaMovimiento() === cuenta.id"
+                  (change)="cuentaMovimiento.set(cuenta.id)" required>
+                <label class="btn w-100 h-100 d-flex flex-column align-items-center justify-content-center gap-1 py-2"
+                  [class.btn-outline-success]="tipoNuevo() === 'in'"
+                  [class.btn-outline-warning]="tipoNuevo() === 'out'"
+                  [for]="'mov-cuenta-' + cuenta.id">
+                  <img [src]="'assets/images/' + cuenta.nombre.toLowerCase() + '.png'"
+                    alt="" width="104" height="36" style="max-width: 100%; object-fit: contain;">
+                  <span class="small fw-semibold">{{ cuenta.nombre }}</span>
+                </label>
+              </div>
+            }
+          </div>
+        </fieldset>
+        <label class="form-label" for="mov-concepto">Cuenta contable</label>
+        <select #concepto id="mov-concepto" class="form-select mb-3" required>
+          <option value="" selected disabled>Selecciona un concepto</option>
+          @for (opcion of conceptosRegistro(); track opcion.id) {
+            <option [value]="opcion.id">{{ opcion.nombre }}</option>
+          }
+        </select>
+        <label class="form-label" for="mov-fecha">Fecha</label>
+        <input #fecha id="mov-fecha" type="date" class="form-control mb-3" [value]="fechaDeHoy()" required>
+        <label class="form-label" for="mov-monto">Valor en pesos</label>
+        <input #monto id="mov-monto" type="text" inputmode="numeric" class="form-control mb-3" placeholder="$ 200.000" required>
+        <label class="form-label" for="mov-detalle">Detalle del movimiento</label>
+        <textarea #detalle id="mov-detalle" class="form-control" [maxLength]="movimientosDemo ? 500 : 430" required></textarea>
+      </fieldset>
+      @if (errorMovimiento()) {
+        <p class="alert alert-warning mt-3 mb-0" role="alert">{{ errorMovimiento() }}</p>
+      }
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary"
+        [disabled]="guardandoMovimiento()" (click)="modal.dismiss()">Cancelar</button>
+      <button type="submit" class="btn"
+        [class.btn-success]="tipoNuevo() === 'in'"
+        [class.btn-warning]="tipoNuevo() === 'out'"
+        [disabled]="guardandoMovimiento()">
+        {{ guardandoMovimiento() ? 'Guardando…' : (movimientosDemo ? 'Guardar prueba' : 'Registrar en Alegra') }}
+      </button>
+    </div>
+  </form>
+</ng-template>
+
+<div class="toast-container position-fixed top-0 end-0 p-3"
+  aria-label="Avisos de pagos" style="z-index: 1090">
+  @for (aviso of notificaciones.notificaciones(); track aviso.id) {
+    <div class="toast show" [attr.role]="aviso.tipo === 'exito' ? 'status' : 'alert'">
+      <div class="toast-header"
+        [class.text-success]="aviso.tipo === 'exito'"
+        [class.text-danger]="aviso.tipo !== 'exito'">
+        <strong class="me-auto">{{ aviso.titulo }}</strong>
+        <button type="button" class="btn-close" aria-label="Cerrar aviso"
+          (click)="notificaciones.cerrar(aviso.id)"></button>
+      </div>
+      <div class="toast-body">{{ aviso.mensaje }}</div>
+    </div>
+  }
+</div>

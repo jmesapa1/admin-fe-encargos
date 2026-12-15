@@ -37,6 +37,10 @@ export type PagoEnFactura = Pick<
 export interface ResumenPagos {
   cantidad: number;
   totalRegistrado: number;
+
+  totalCreditosAplicados?: number;
+
+  totalConciliado?: number;
   historialCompleto: boolean;
 }
 

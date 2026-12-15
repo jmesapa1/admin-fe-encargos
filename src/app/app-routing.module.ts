@@ -1,3 +1,4 @@
+import { bodegaGuard } from './core/auth/bodega.guard';
 
 import { NgModule } from '@angular/core';
 import { Routes, RouterModule } from '@angular/router';
@@ -8,6 +9,13 @@ import { authGuard } from './core/auth/auth.guard';
 
 const routes: Routes = [
   {
+    path: 'llegada-pedidos',
+    canActivate: [bodegaGuard],
+    loadComponent: () =>
+      import('./demo/llegada-pedidos/llegada-pedidos.component')
+        .then(m => m.LlegadaPedidosComponent)
+  },
+  {
     path: '',
     component: AdminComponent,
     canActivate: [authGuard],
@@ -17,6 +25,21 @@ const routes: Routes = [
         path: '',
         redirectTo: 'pedidos',
         pathMatch: 'full'
+      },
+      {
+        path: 'compras',
+        loadComponent: () => import('./demo/compras/compras.component').then(m => m.ComprasComponent),
+        data: { titulo: 'Compras' }
+      },
+      {
+        path: 'obligaciones-mensuales',
+        loadComponent: () => import('./demo/obligaciones-mensuales/obligaciones-mensuales.component')
+          .then(m => m.ObligacionesMensualesComponent)
+      },
+      {
+        path: 'ingresos-gastos',
+        loadComponent: () => import('./demo/ingresos-gastos/ingresos-gastos.component')
+          .then(m => m.IngresosGastosComponent)
       },
       {
         path: 'pedidos',
@@ -33,10 +56,19 @@ const routes: Routes = [
         }
       },
       {
+        path: 'novedades',
+        loadComponent: () =>
+          import('./demo/novedades/novedades.component')
+            .then(m => m.NovedadesComponent),
+        data: {
+          titulo: 'Gestión de novedades'
+        }
+      },
+      {
         path: 'home',
         loadComponent: () =>
-          import('./components/proximamente/proximamente.component')
-            .then(m => m.ProximamenteComponent),
+          import('./demo/dashboard-gerencial/dashboard-gerencial.component')
+            .then(m => m.DashboardGerencialComponent),
         data: {
           titulo: 'Dashboard'
         }
