@@ -74,13 +74,15 @@
       </div>
     </div>
   </li>
-  <li (click)="this.visibleUserList = !this.visibleUserList">
-    <div class="dropdown">
-      <a href="javascript:" class="displayChatbox dropdown-toggle">
-        <i class="icon feather icon-mail" title="Mail InBox"></i>
-        <span class="badge bg-success"><span class="sr-only"></span></span>
-      </a>
-    </div>
+  <li>
+    <button type="button" class="actividad-toggle displayChatbox"
+      aria-label="Actividad de Mis pedidos" aria-controls="actividad-tracking"
+      [attr.aria-expanded]="visibleUserList" (click)="alternarActividad()">
+      <i class="icon feather icon-mail" aria-hidden="true"></i>
+      @if (pendientes) {
+        <span class="badge bg-success">{{ pendientes }}</span>
+      }
+    </button>
   </li>
   <li>
     <div class="dropdown drp-user" ngbDropdown placement="auto">
@@ -130,31 +132,27 @@
 </ul>
 
 @if (visibleUserList) {
-  <section class="header-user-list" [ngClass]="{ open: visibleUserList }" [@slideInOutLeft]>
-    <app-chat-user-list
-      (ChatToggle)="onChatToggle($event)"
-      (ChatCollapse)="this.visibleUserList = !this.visibleUserList; this.chatMessage = false"
-    ></app-chat-user-list>
-  </section>
-}
-
-@if (chatMessage) {
-  <section class="header-chat" [ngClass]="{ open: chatMessage }" [@slideInOutLeft]>
-    <app-chat-msg (ChatToggle)="this.chatMessage = !this.chatMessage" [friendId]="friendId"></app-chat-msg>
-  </section>
-}
-
-@if (visibleUserList) {
-  <section class="header-user-list" [ngClass]="{ open: visibleUserList }" [@slideInOutRight]>
-    <app-chat-user-list
-      (ChatToggle)="onChatToggle($event)"
-      (ChatCollapse)="this.visibleUserList = !this.visibleUserList; this.chatMessage = false"
-    ></app-chat-user-list>
-  </section>
-}
-
-@if (chatMessage) {
-  <section class="header-chat" [ngClass]="{ open: chatMessage }" [@slideInOutRight]>
-    <app-chat-msg (ChatToggle)="this.chatMessage = !this.chatMessage" [friendId]="friendId"></app-chat-msg>
+  <section class="header-user-list open actividad-panel" id="actividad-tracking"
+    aria-label="Actividad de Mis pedidos" [@slideInOutLeft]>
+    <header class="actividad-encabezado">
+      <h2>Actividad de Mis pedidos</h2>
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+        (click)="alternarActividad()">Cerrar</button>
+    </header>
+    @if (errorActividad) {
+      <p role="status">No se pudo actualizar la actividad.</p>
+    } @else if (!actividadCargada) {
+      <p role="status">Cargando actividad…</p>
+    } @else if (!actividad.length) {
+      <p>Aún no hay actividad de clientes.</p>
+    }
+    <ul class="actividad-lista">
+      @for (evento of actividad; track evento.id) {
+        <li>
+          <strong>{{ mensajeActividad(evento) }}</strong>
+          <small>{{ evento.fecha | date:'dd/MM/yyyy, HH:mm':'-0500' }}</small>
+        </li>
+      }
+    </ul>
   </section>
 }

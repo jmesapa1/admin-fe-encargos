@@ -22,7 +22,10 @@ export class LoadingInterceptor implements HttpInterceptor {
     const consultaMonitorSinBloqueo = request.method === 'GET' &&
       /\/api\/(pedidos|compras)$/.test(ruta);
 
-    if (sincronizacionSinBloqueo || consultaMonitorSinBloqueo) {
+    const consultaActividadSinBloqueo = request.method === 'GET' &&
+      ruta.endsWith('/tracking/actividad');
+
+    if (sincronizacionSinBloqueo || consultaMonitorSinBloqueo || consultaActividadSinBloqueo) {
       return next.handle(request);
     }
 

@@ -4,7 +4,9 @@ import { firstValueFrom as respuestaDatosGenerales } from 'rxjs';
 import { environment as entornoDatosGenerales } from 'src/environments/environment';
 import { NotificacionesService as AvisosDatosGenerales } from 'src/app/core/notificaciones/notificaciones.service';
 // Angular Import
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, EMPTY, exhaustMap, merge, Subject, timer } from 'rxjs';
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/core/auth/auth.service';
 import { animate, style, transition, trigger } from '@angular/animations';
@@ -14,6 +16,13 @@ import { NgbDropdownConfig } from '@ng-bootstrap/ng-bootstrap';
 import { ComprasService } from 'src/app/services/compras/compras.service';
 import { PagoService } from 'src/app/services/pago/pago.service';
 import { PedidosService } from 'src/app/services/pedidos/pedidos.service';
+
+interface ActividadTracking {
+  id: string;
+  tipo: 'intento' | 'consulta';
+  nombreCliente?: string | null;
+  fecha: number;
+}
 
 @Component({
   selector: 'app-nav-right',
@@ -122,6 +131,28 @@ export class NavRightComponent {
     }
   }
 
+  actividad: ActividadTracking[] = [];
+  pendientes = 0;
+  errorActividad = false;
+  actividadCargada = false;
+  private readonly actualizarActividad = new Subject<void>();
+  private readonly destroyRef = inject(DestroyRef);
+
+  mensajeActividad(evento: ActividadTracking): string {
+    const cliente = evento.nombreCliente?.trim() || 'Un cliente';
+    return evento.tipo === 'intento'
+      ? `${cliente} intentó consultar sus pedidos.`
+      : `${cliente} consultó sus pedidos.`;
+  }
+
+  alternarActividad(): void {
+    this.visibleUserList = !this.visibleUserList;
+    if (this.visibleUserList) {
+      this.pendientes = 0;
+      this.actualizarActividad.next();
+    }
+  }
+
   // public props
   visibleUserList: boolean;
   chatMessage: boolean;
@@ -131,6 +162,33 @@ export class NavRightComponent {
   constructor(public pedidoService: PedidosService, public pagoService: PagoService, public comprasService:ComprasService) {
     this.visibleUserList = false;
     this.chatMessage = false;
+    merge(timer(0, 20000), this.actualizarActividad).pipe(
+      exhaustMap(() => this.httpDatosGenerales.get<{ data: ActividadTracking[] }>(
+        entornoDatosGenerales.apiBaseUrl + '/tracking/actividad'
+      ).pipe(catchError(() => {
+        this.errorActividad = true;
+        return EMPTY;
+      }))),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(({ data }) => {
+      if (this.actividadCargada) {
+        const anteriores = new Set(this.actividad.map(evento => evento.id));
+        const nuevos = data.filter(evento => !anteriores.has(evento.id));
+        if (!this.visibleUserList) this.pendientes += nuevos.length;
+        if (nuevos.length) {
+          this.avisosDatosGenerales.mostrar({
+            tipo: 'exito',
+            titulo: 'Actividad de Mis pedidos',
+            mensaje: nuevos.length === 1
+              ? this.mensajeActividad(nuevos[0])
+              : `${nuevos.length} nuevas actividades en Mis pedidos.`
+          });
+        }
+      }
+      this.actividad = data;
+      this.actividadCargada = true;
+      this.errorActividad = false;
+    });
   }
 
   // public method

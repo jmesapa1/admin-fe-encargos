@@ -173,8 +173,15 @@ type Accion = 'cancelar' | 'inmediata';
                       </span>
                     }
 
-                    @if (tipoFila !== 'cancelada' && compra.seguimiento?.estado; as estado) {
-                      @let visual = estadoVisual(estado);
+                    @if (tipoFila !== 'cancelada' && compra.estadoAdquisicion === 'PENDIENTE_COMPRA' &&
+                      (!compra.seguimiento?.estado || compra.seguimiento?.estado === 'PENDIENTE' ||
+                        compra.seguimiento?.estado === 'PENDIENTE_COMPRA')) {
+                      <span class="compra-logistica"
+                        style="--color-estado: #a12b4c; --fondo-estado: #fbeaf0">
+                        Falta comprar
+                      </span>
+                    } @else if (tipoFila !== 'cancelada' && compra.seguimiento?.estado) {
+                      @let visual = estadoVisual(compra.seguimiento?.estado);
                       <span class="compra-logistica"
                         [style.--color-estado]="visual.color"
                         [style.--fondo-estado]="visual.color + '20'">
