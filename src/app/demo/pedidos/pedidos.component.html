@@ -1402,6 +1402,48 @@
             {{ fila.clienteNombre }}
           </div>
 
+          @if (fila.pedido.factura.clienteId) {
+            @if (fila.pedido.contactoCliente; as contacto) {
+              @if (!contacto.identificacion || !contacto.celular || !contacto.correo) {
+                <span class="badge text-bg-warning d-inline-block mt-1">FALTA INFORMACIÓN CLIENTE</span>
+              }
+            }
+            <button type="button" class="cliente-contacto-accion"
+              (click)="$event.stopPropagation(); abrirContactoPedido(fila.pedido, editarContacto)">
+              <i class="feather icon-edit-2" aria-hidden="true"></i>
+              {{ fila.pedido.contactoCliente?.identificacion && fila.pedido.contactoCliente?.celular && fila.pedido.contactoCliente?.correo
+                ? 'Editar datos' : 'Completar datos' }}
+            </button>
+            <ng-template #editarContacto let-modal>
+              <div class="modal-header">
+                <h2 class="modal-title fs-5">Datos de {{ fila.clienteNombre }}</h2>
+              </div>
+              <form #formContacto="ngForm" (ngSubmit)="guardarContactoPedido(fila.pedido, modal.close.bind(modal))">
+                <div class="modal-body">
+                  @if (contactoCargando) { <p role="status">Consultando contacto en Alegra…</p> }
+                  @if (contactoError) { <p class="alert alert-warning" role="alert">{{ contactoError }}</p> }
+                  <fieldset [disabled]="!contactoDisponible || contactoCargando || contactoGuardando">
+                    <label class="form-label" for="contacto-identificacion">Identificación</label>
+                    <input class="form-control mb-3" id="contacto-identificacion" name="identificacion"
+                      [(ngModel)]="contactoPedido.identificacion" required maxlength="30">
+                    <label class="form-label" for="contacto-celular">Celular</label>
+                    <input class="form-control mb-3" id="contacto-celular" name="celular" type="tel"
+                      [(ngModel)]="contactoPedido.celular" required maxlength="20">
+                    <label class="form-label" for="contacto-correo">Correo electrónico</label>
+                    <input class="form-control" id="contacto-correo" name="correo" type="email" email
+                      [(ngModel)]="contactoPedido.correo" required maxlength="254">
+                  </fieldset>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-outline-secondary" [disabled]="contactoGuardando" (click)="modal.dismiss()">Cerrar</button>
+                  <button type="submit" class="btn btn-primary" [disabled]="formContacto.invalid || !contactoDisponible || contactoCargando || contactoGuardando">
+                    {{ contactoGuardando ? 'Guardando…' : 'Guardar datos' }}
+                  </button>
+                </div>
+              </form>
+            </ng-template>
+          }
+
           @if (fila.totalPedidosPorEntregar !== null) {
             <div
               class="cliente-pedidos-pendientes"

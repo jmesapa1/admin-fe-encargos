@@ -272,3 +272,24 @@ select{
   font-weight: 600;
   white-space: nowrap;
 }
+
+.cliente-contacto-accion {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  margin: .2rem 0;
+  padding: .2rem .45rem;
+  border: 1px solid #decfae;
+  border-radius: .4rem;
+  background: #faf5e8;
+  color: #624617;
+  font: inherit;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover { background: #f1e5c8; }
+  &:focus-visible { outline: 2px solid #8e682a; outline-offset: 2px; }
+}

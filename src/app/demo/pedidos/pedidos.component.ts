@@ -536,6 +536,68 @@ private readonly pedidosMonitor =
   private readonly alertasFinancierasApi =
     inject(PedidosAlertasFinancierasService);
 
+  contactoPedido = { identificacion: '', celular: '', correo: '' };
+  contactoCargando = false;
+  contactoGuardando = false;
+  contactoError = '';
+  contactoDisponible = false;
+  private consultaContacto = 0;
+
+  abrirContactoPedido(pedido: PedidoHttp, plantilla: TemplateRef<unknown>): void {
+    const consulta = ++this.consultaContacto;
+    this.contactoPedido = { identificacion: '', celular: '', correo: '' };
+    this.contactoDisponible = false;
+    this.contactoCargando = true;
+    this.contactoGuardando = false;
+    this.contactoError = '';
+    const modal = this.modalService.open(plantilla, { backdrop: 'static', beforeDismiss: () => !this.contactoGuardando });
+    void modal.result.catch(() => undefined);
+    this.pedidosApiFinanciero.obtenerPedido(String(pedido.alegraId), true).subscribe({
+      next: ({ contactoCliente }) => {
+        if (consulta !== this.consultaContacto) return;
+        this.contactoCargando = false;
+        if (!contactoCliente) {
+          this.contactoError = 'No fue posible consultar el contacto vinculado en Alegra.';
+          return;
+        }
+        this.contactoDisponible = true;
+        this.contactoPedido = {
+          identificacion: contactoCliente.identificacion ?? '',
+          celular: contactoCliente.celular ?? '',
+          correo: contactoCliente.correo ?? ''
+        };
+      },
+      error: error => {
+        if (consulta !== this.consultaContacto) return;
+        this.contactoCargando = false;
+        this.contactoError = error?.error?.message ?? 'No fue posible consultar el contacto en Alegra.';
+      }
+    });
+  }
+
+  guardarContactoPedido(pedido: PedidoHttp, cerrar: () => void): void {
+    if (!this.contactoDisponible || this.contactoCargando || this.contactoGuardando) return;
+    this.contactoGuardando = true;
+    this.contactoError = '';
+    this.pedidosApiFinanciero.actualizarContacto(String(pedido.alegraId), this.contactoPedido).subscribe({
+      next: resultado => {
+        this.contactoGuardando = false;
+        this.notificaciones.mostrar({
+          tipo: resultado.pendiente ? 'advertencia' : 'exito',
+          titulo: 'Datos del cliente',
+          mensaje: resultado.message
+        });
+        cerrar();
+        this.cargarMonitor(true);
+      },
+      error: error => {
+        this.contactoGuardando = false;
+        this.contactoError = error?.error?.message ?? 'No fue posible guardar los datos.';
+        this.notificaciones.mostrar({ tipo: 'error', titulo: 'Datos del cliente', mensaje: this.contactoError });
+      }
+    });
+  }
+
   private readonly pedidosApiFinanciero =
     inject(PedidosApiFinanciero);
 

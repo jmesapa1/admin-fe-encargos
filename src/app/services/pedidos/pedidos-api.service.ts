@@ -63,6 +63,16 @@ export class PedidosApiService {
   }
 
 
+  actualizarContacto(
+    id: string,
+    contacto: { identificacion: string; celular: string; correo: string }
+  ): Observable<{ success: boolean; message: string; pendiente?: boolean }> {
+    return this.http.put<{ success: boolean; message: string; pendiente?: boolean }>(
+      `${this.url}/${encodeURIComponent(id)}/contacto`,
+      contacto
+    );
+  }
+
   /**
    * Registra un abono parcial o total.
    * No realizar reintentos automaticos de esta operacion.
