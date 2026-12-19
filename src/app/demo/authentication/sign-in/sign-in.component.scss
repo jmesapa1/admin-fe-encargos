@@ -1,0 +1,104 @@
+:host {
+  display: block;
+}
+
+.acceso-salomon {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(16px, 5vw, 56px);
+  background: radial-gradient(ellipse at 18% 12%, #fff7e9 0%, transparent 58%),
+    linear-gradient(135deg, #f0dfc4, #dfc098);
+  color: #302218;
+}
+
+.acceso-marco {
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  width: min(100%, 870px);
+  overflow: hidden;
+  border: 1px solid #d5b680;
+  border-radius: 28px;
+  background: #fffcf6;
+  box-shadow: 0 24px 70px #51341838, 0 4px 14px #5134181f;
+}
+
+.acceso-marca {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 45%, #76502b, transparent 70%), #352216;
+
+  img { display: block; width: min(100%, 300px); height: auto; }
+}
+
+.acceso-contenido {
+  padding: clamp(28px, 6vw, 60px);
+
+  h1 {
+    margin: 0 0 24px;
+    color: #302218;
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.08;
+  }
+}
+
+.acceso-contexto { margin: 0 0 8px; color: #795426; font-weight: 600; }
+.acceso-campo { margin-bottom: 16px; }
+.acceso-campo label { display: block; margin-bottom: 6px; color: #4d3828; font-weight: 600; }
+
+.acceso-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding-inline: 14px;
+  border: 1px solid #d9c6a7;
+  border-radius: 12px;
+  background: #fff;
+  color: #795426;
+
+  &:focus-within { border-color: #94652b; box-shadow: 0 0 0 3px #b6833940; }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #302218;
+    font: inherit;
+  }
+}
+
+.acceso-boton {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 5px;
+  border: 1px solid #623e1f;
+  border-radius: 999px;
+  background: linear-gradient(110deg, #795127, #51321b);
+  box-shadow: 0 8px 18px #69462035;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+
+  &:disabled { opacity: .65; cursor: not-allowed; }
+  &:focus-visible { outline: 3px solid #a27032; outline-offset: 3px; }
+  &:hover:not(:disabled) { background: #51321b; }
+}
+
+.acceso-error { padding: 10px 12px; border-radius: 8px; background: #fce8e5; color: #85271c; }
+.acceso-ayuda { margin: 18px 0 0; color: #6c5947; font-size: .875rem; text-align: center; }
+
+@media (max-width: 680px) {
+  .acceso-marco { grid-template-columns: 1fr; border-radius: 22px; }
+  .acceso-marca { padding: 2px 18px; }
+  .acceso-marca img { width: min(70%, 210px); }
+}

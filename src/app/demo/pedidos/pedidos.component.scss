@@ -293,3 +293,80 @@ select{
   &:hover { background: #f1e5c8; }
   &:focus-visible { outline: 2px solid #8e682a; outline-offset: 2px; }
 }
+
+@media (max-width: 991.98px) {
+  .pedidos-monitor-tabla,
+  .pedidos-monitor-tabla tbody,
+  .pedidos-monitor-tabla thead {
+    display: block;
+    width: 100%;
+  }
+
+  .pedidos-monitor-tabla thead {
+    overflow-x: auto;
+    margin-bottom: .75rem;
+  }
+
+  .pedidos-monitor-tabla thead tr {
+    display: flex;
+    width: max-content;
+  }
+
+  .pedidos-monitor-tabla thead th {
+    flex: none;
+    padding: .5rem;
+  }
+
+  .pedidos-monitor-tabla .pedido-monitor-fila {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem .75rem;
+    margin: 0 0 .75rem;
+    padding: .85rem;
+    border: 1px solid #e5dcc9;
+    border-radius: .85rem;
+    background: #fff;
+    box-shadow: 0 3px 12px #4a301d14;
+
+    > td {
+      display: block;
+      min-width: 0;
+      padding: .25rem 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      font-size: .875rem !important;
+      overflow-wrap: anywhere;
+
+      &::before {
+        display: block;
+        margin-bottom: .2rem;
+        color: #6b5540;
+        font-size: .72rem;
+        font-weight: 700;
+        content: attr(data-etiqueta);
+      }
+    }
+
+    > td[data-etiqueta='Cliente'],
+    > td[data-etiqueta='Producto'],
+    > td[data-etiqueta='Estado'],
+    > td[data-etiqueta='Pagos'],
+    > td[data-etiqueta='Acciones'] {
+      grid-column: 1 / -1;
+    }
+
+    > td[data-etiqueta='Acciones'] {
+      border-top: 1px solid #eee6d7;
+      padding-top: .6rem;
+
+      button {
+        max-width: 100%;
+        white-space: normal;
+      }
+    }
+
+    &.pedido-cancelado { border-color: #d08d8d; }
+    &.pedido-sin-asociar { border-color: #c7a362; }
+  }
+}

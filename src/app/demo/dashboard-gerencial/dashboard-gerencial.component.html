@@ -1,7 +1,7 @@
 <main class="gerencia">
   <header class="cabecera">
     <div><p>Los Encargos de Salomón</p><h1>Dashboard gerencial</h1></div>
-    <span class="piloto">{{ vista() <= 0 ? 'Firestore · Cifras preliminares' : 'Piloto · Proyecciones simuladas' }}</span>
+    <span class="piloto">{{ dashboardSimulado ? 'Pruebas · Datos simulados' : 'Firestore · Cifras preliminares' }}</span>
   </header>
 
   <section class="filtros" aria-label="Filtros del informe">
@@ -9,7 +9,7 @@
     <label>Mes<select [value]="mes()" (change)="mes.set(+$any($event.target).value)">
       @for (nombre of meses; track nombre; let i = $index) { <option [value]="i" [selected]="i === mes()">{{ nombre }}</option> }
     </select></label>
-    @if (vista() > 0) {
+    @if (dashboardSimulado && vista() > 0) {
     <label>Línea de producto<select [value]="linea()" (change)="linea.set($any($event.target).value)">
       <option value="">Todas</option>
       @for (nombre of lineas; track nombre) { <option [value]="nombre">{{ nombre }}</option> }
@@ -23,12 +23,14 @@
   <nav aria-label="Vistas gerenciales">
     <button type="button" [attr.aria-pressed]="vista() === -1" (click)="cambiarVista(-1)">Resumen</button>
     @for (nombre of vistas; track nombre; let i = $index) {
-      <button type="button" [attr.aria-pressed]="vista() === i" (click)="cambiarVista(i)">{{ nombre }}</button>
+      @if (dashboardSimulado || i <= 1) {
+        <button type="button" [attr.aria-pressed]="vista() === i" (click)="cambiarVista(i)">{{ nombre }}</button>
+      }
     }
   </nav>
 
   @if (vista() === -1) {
-    <section class="panel" aria-labelledby="titulo-resumen">
+    <section class="panel panel-resumen" aria-labelledby="titulo-resumen">
       <div class="resumen-cabecera">
         <h2 id="titulo-resumen">Resumen del mes · {{ mesCaja() }}</h2>
         <button type="button" [disabled]="cargandoMensual()" (click)="consultarMensual()">Actualizar</button>
@@ -47,20 +49,33 @@
             <article class="tarjeta-costo"><span>Compras del mes</span><strong>{{ moneda(resumen.comprasMes) }}</strong><small>Facturas de compra sin obligaciones marcadas</small></article>
             <article class="tarjeta-utilidad"><span>Utilidad bruta estimada</span><strong>{{ moneda(datos.utilidadBruta) }}</strong><small>{{ datos.costeados }} pedidos con costo vinculado</small></article>
             <article class="tarjeta-envios"><span>Valor de envíos</span><strong>{{ importeResumen(resumen.envios) }}</strong><small>{{ resumen.enviosSinValor }} consolidados sin valor</small></article>
-            <article class="tarjeta-obligaciones"><span>Facturas de obligaciones</span><strong>{{ resumen.obligaciones.length ? moneda(resumen.totalObligaciones) : 'Sin facturas marcadas' }}</strong><small>{{ resumen.obligaciones.length }} facturas · {{ resumen.obligacionesSinTotal }} sin total válido</small></article>
+            <article class="tarjeta-obligaciones"><span>Facturas de obligaciones</span><strong>{{ moneda(resumen.totalObligaciones ?? 0) }}</strong><small>{{ resumen.obligaciones.length }} facturas · {{ resumen.obligacionesSinTotal }} sin total válido</small></article>
           </div>
           <p class="nota">Ventas y utilidad calculadas sobre las facturas cargadas. Conciliación con Alegra pendiente.</p>
-          <h2>Pagos recibidos por canal</h2>
-          <div class="indicadores resumen-pagos">
-            @for (canal of canalesResumen; track canal.clave) {
-              <article class="tarjeta-pago"><span>{{ canal.titulo }}</span>
-                <strong>{{ moneda(resumen.ingresos[canal.clave] ?? 0) }}</strong>
-              </article>
-            }
+          <div class="resumen-graficas">
+            <article class="grafica-resumen">
+              <h2>Ventas por semana</h2>
+              <apx-chart [chart]="graficaVentas" [series]="ventasResumen().series"
+                [xaxis]="ventasResumen().xaxis" [stroke]="trazoVentas" [yaxis]="ejeVentasResumen"
+                [colors]="['#9c712f']" [dataLabels]="{ enabled: false }"
+                [tooltip]="tooltipResumen"></apx-chart>
+            </article>
+            <article class="grafica-resumen">
+              <h2>Pagos recibidos por canal</h2>
+              <apx-chart [chart]="graficaPagos" [series]="pagosResumen().series"
+                [xaxis]="pagosResumen().xaxis" [colors]="['#557663']"
+                [plotOptions]="{ bar: { horizontal: true, borderRadius: 4 } }"
+                [dataLabels]="{ enabled: false }" [tooltip]="tooltipResumen"></apx-chart>
+              <dl class="pagos-leyenda">
+                @for (canal of canalesResumen; track canal.clave) {
+                  <div><dt>{{ canal.titulo }}</dt><dd>{{ moneda(resumen.ingresos[canal.clave] ?? 0) }}</dd></div>
+                }
+                @if (resumen.ingresos['otros']; as otros) {
+                  <div><dt>Otros</dt><dd>{{ moneda(otros) }}</dd></div>
+                }
+              </dl>
+            </article>
           </div>
-          @if (resumen.ingresos['otros']) {
-            <p class="nota">Otros ingresos registrados {{ moneda(resumen.ingresos['otros']) }}.</p>
-          }
           <section class="obligaciones-resumen" aria-labelledby="titulo-obligaciones">
             <h2 id="titulo-obligaciones">Obligaciones mensuales</h2>
             @for (item of resumen.obligaciones; track item.id) {
@@ -128,25 +143,41 @@
             </details>
           }
         }
-        <h2>Pedidos y ventas por semana del mes</h2>
+        <h2>Pedidos, ventas y compras por semana</h2>
         <div class="tabla"><table>
-          <thead><tr><th scope="col">Semana</th><th scope="col">Pedidos</th><th scope="col">Ventas facturadas</th></tr></thead>
+          <thead><tr><th scope="col">Semana</th><th scope="col">Pedidos</th><th scope="col">Ventas facturadas</th><th scope="col">Facturas de compra</th><th scope="col">Compras facturadas</th></tr></thead>
           <tbody>
             @for (semana of datos.semanas; track semana.semana) {
-              <tr><td>{{ semana.semana }}</td><td>{{ semana.pedidos }}</td><td>{{ moneda(semana.ventas) }}</td></tr>
+              @let compras = datos.resumenGerencial?.comprasSemanales?.[semana.semana - 1];
+              <tr><td>{{ semana.semana }}</td><td>{{ semana.pedidos }}</td><td>{{ moneda(semana.ventas) }}</td>
+                <td>{{ compras?.cantidad ?? 0 }}</td><td>{{ moneda(compras?.total ?? 0) }}</td>
+              </tr>
             }
           </tbody>
         </table></div>
       }
     </section>
   } @else {
+  @if (dashboardSimulado) {
   <section class="indicadores" aria-label="Indicadores de la vista">
     @for (item of indicadores(); track item.titulo) {
-      <article><span>{{ item.titulo }}</span><strong>{{ item.valor }}</strong>
+      <article>
+        <div class="indicador-titulo">
+          <span>{{ item.titulo }}</span>
+          @if (item.info) {
+            <details #panelInfo class="indicador-info">
+              <summary #abrirInfo [attr.aria-label]="'Cómo se calcula ' + item.titulo"><span aria-hidden="true">i</span></summary>
+              <p><button type="button" class="indicador-info-cerrar" aria-label="Cerrar información" (click)="panelInfo.open = false; abrirInfo.focus()">×</button>{{ item.info }}</p>
+            </details>
+          }
+        </div>
+        <strong>{{ item.valor }}</strong>
         @if (item.detalle) { <small>{{ item.detalle }}</small> }
       </article>
     }
   </section>
+
+  }
 
   @if (vista() === 1) {
     <section class="panel" aria-labelledby="titulo-caja-registrada">
@@ -192,9 +223,17 @@
     </section>
   }
 
-  @if (vista() === 0 || vista() === 1) {
+  @if (dashboardSimulado && (vista() === 0 || vista() === 1)) {
     <section class="panel">
-      <h2>{{ vista() === 0 ? 'Ventas por canal' : 'Piloto · Disponible de caja por día' }}</h2>
+      <div class="indicador-titulo">
+        <h2>{{ vista() === 0 ? 'Ventas por canal' : 'Piloto · Disponible de caja por día' }}</h2>
+        @if (vista() === 1) {
+          <details #panelInfo class="indicador-info">
+            <summary #abrirInfo aria-label="Cómo se calcula la proyección de caja"><span aria-hidden="true">i</span></summary>
+            <p><button type="button" class="indicador-info-cerrar" aria-label="Cerrar información" (click)="panelInfo.open = false; abrirInfo.focus()">×</button>Cada día se toma el saldo anterior, se suman las entradas y se restan las salidas. Addi se proyecta a 1 mes calendario desde el pedido. Sistecrédito se agrupa por mes y se proyecta el día 15 del tercer mes siguiente. Por ejemplo, enero se liquida el 15 de abril. Para contado directo usa recepción más 1 día o, si sigue en tránsito, llegada estimada más 4 días. Las compras pendientes se descuentan al vencimiento del proveedor. Los movimientos pendientes sin fecha o vencidos al corte quedan fuera de la curva.</p>
+          </details>
+        }
+      </div>
       @let opciones = grafico();
       <apx-chart
         [series]="opciones.series" [chart]="opciones.chart"
@@ -204,7 +243,6 @@
       </apx-chart>
       @if (vista() === 1) {
         <p class="nota">Café oliva: saldo real simulado. Dorado: saldo proyectado.</p>
-        <p class="nota">Contado directo: llegada a Colombia + 2 a 3 días de nacionalización + 1 de courier. Se usa el último día de la ventana. Addi: 30 días. Sistecrédito: 60 días. Los plazos son supuestos del piloto.</p>
         <p class="nota">Al filtrar productos o clientes, las entradas y salidas se limitan a la selección. El saldo inicial es un supuesto fijo del piloto.</p>
         <button type="button" [attr.aria-pressed]="!semanal()" (click)="semanal.set(false)">Diario</button>
         <button type="button" [attr.aria-pressed]="semanal()" (click)="semanal.set(true)">Semanal</button>
@@ -212,7 +250,7 @@
     </section>
   }
 
-  @if (vista() === 3) {
+  @if (dashboardSimulado && vista() === 3) {
     <section class="panel">
       <h2>Trazabilidad</h2>
       <label>Etapa<select [value]="etapa()" (change)="etapa.set($any($event.target).value); pedido.set(null)">
@@ -240,7 +278,7 @@
     </section>
   }
 
-  @if (vista() === 5) {
+  @if (dashboardSimulado && vista() === 5) {
     <section class="panel">
       <label>Municipio<select [value]="municipio()" (change)="municipio.set($any($event.target).value)">
         <option value="">Todos</option>
@@ -249,7 +287,7 @@
     </section>
   }
 
-  @for (tabla of tablas(); track tabla.titulo) {
+  @for (tabla of (dashboardSimulado ? tablas() : []); track tabla.titulo) {
     <section class="panel">
       <h2>{{ tabla.titulo }}</h2>
       <div class="tabla"><table>

@@ -194,7 +194,7 @@
 
 @if (indicadoresMonitor; as indicadores) {
 
-  <div class="row">
+  <div class="row pedidos-monitor-indicadores">
 
     <div class="col-md-4 col-xl-3">
       <app-card
@@ -1050,11 +1050,11 @@
     <div class="table-container">
       <div class="table-responsive">
 
-        <table class="table table-main table-striped table-hover m-b-0 mt-0">
+        <table class="table table-main table-striped table-hover m-b-0 mt-0 pedidos-monitor-tabla" role="table">
 
-          <thead>
-            <tr>
-              <th scope="col"
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col"
     [attr.aria-sort]="
       filtrosMonitor.columnaOrden === 'id'
         ? (filtrosMonitor.direccionOrden === 'asc'
@@ -1077,7 +1077,7 @@
 
 </th>
 
-              <th scope="col"
+              <th role="columnheader" scope="col"
     [attr.aria-sort]="
       filtrosMonitor.columnaOrden === 'clienteNombre'
         ? (filtrosMonitor.direccionOrden === 'asc'
@@ -1100,7 +1100,7 @@
 
 </th>
 
-              <th scope="col"
+              <th role="columnheader" scope="col"
     [attr.aria-sort]="
       filtrosMonitor.columnaOrden === 'producto'
         ? (filtrosMonitor.direccionOrden === 'asc'
@@ -1123,7 +1123,7 @@
 
 </th>
 
-              <th scope="col"
+              <th role="columnheader" scope="col"
     [attr.aria-sort]="
       filtrosMonitor.columnaOrden === 'fecha'
         ? (filtrosMonitor.direccionOrden === 'asc'
@@ -1146,7 +1146,7 @@
 
 </th>
 
-              <th scope="col"
+              <th role="columnheader" scope="col"
     [attr.aria-sort]="
       filtrosMonitor.columnaOrden === 'valorVenta'
         ? (filtrosMonitor.direccionOrden === 'asc'
@@ -1169,7 +1169,7 @@
 
 </th>
 
-              <th scope="col"
+              <th role="columnheader" scope="col"
     [attr.aria-sort]="
       filtrosMonitor.columnaOrden === 'saldoVenta'
         ? (filtrosMonitor.direccionOrden === 'asc'
@@ -1192,7 +1192,7 @@
 
 </th>
 
-              <th scope="col"
+              <th role="columnheader" scope="col"
     [attr.aria-sort]="
       filtrosMonitor.columnaOrden === 'valorCompra'
         ? (filtrosMonitor.direccionOrden === 'asc'
@@ -1215,7 +1215,7 @@
 
 </th>
 
-              <th scope="col"
+              <th role="columnheader" scope="col"
     [attr.aria-sort]="
       filtrosMonitor.columnaOrden === 'totalPagado'
         ? (filtrosMonitor.direccionOrden === 'asc'
@@ -1238,7 +1238,7 @@
 
 </th>
 
-              <th scope="col"
+              <th role="columnheader" scope="col"
     [attr.aria-sort]="
       filtrosMonitor.columnaOrden === 'consolidadoId'
         ? (filtrosMonitor.direccionOrden === 'asc'
@@ -1261,7 +1261,7 @@
 
 </th>
 
-              <th scope="col"
+              <th role="columnheader" scope="col"
     [attr.aria-sort]="
       filtrosMonitor.columnaOrden === 'estadoSeguimiento'
         ? (filtrosMonitor.direccionOrden === 'asc'
@@ -1284,24 +1284,24 @@
 
 </th>
 
-              <th scope="col">
+              <th role="columnheader" scope="col">
                 <span>Acciones</span>
               </th>
             </tr>
           </thead>
 
 
-<tbody>
+<tbody role="rowgroup">
 
   @if (cargandoMonitor) {
-    <tr>
-      <td colspan="11" class="text-center p-4">
+    <tr role="row">
+      <td role="cell" colspan="11" class="text-center p-4">
         Cargando pedidos...
       </td>
     </tr>
   } @else if (errorMonitor) {
-    <tr>
-      <td colspan="11" class="text-center p-4">
+    <tr role="row">
+      <td role="cell" colspan="11" class="text-center p-4">
         <div class="text-danger mb-2">
           {{ errorMonitor }}
         </div>
@@ -1318,7 +1318,7 @@
 
     @for (fila of resultadoTabla.filas; track fila.id) {
 
-      <tr
+      <tr role="row" class="pedido-monitor-fila"
         [class.pedido-cancelado]="
           fila.estadoSeguimiento === 'CANCELADO'
         "
@@ -1328,7 +1328,7 @@
         ">
 
         <!-- ID -->
-        <td style="font-size: 10px;">
+        <td role="cell" data-etiqueta="Pedido" style="font-size: 10px;">
 
           <button
             type="button"
@@ -1397,7 +1397,7 @@
         </td>
 
         <!-- Cliente -->
-        <td style="font-size: 14px;">
+        <td role="cell" data-etiqueta="Cliente" style="font-size: 14px;">
           <div class="cliente-nombre">
             {{ fila.clienteNombre }}
           </div>
@@ -1499,7 +1499,7 @@
         </td>
 
         <!-- Producto -->
-        <td class="producto-monitor">
+        <td role="cell" data-etiqueta="Producto" class="producto-monitor">
           @if (fila.proveedorNombre) {
             <small>
               {{ fila.proveedorNombre }}
@@ -1513,22 +1513,22 @@
         </td>
 
         <!-- Fecha -->
-        <td>
+        <td role="cell" data-etiqueta="Fecha">
           {{ fila.fecha | date:'dd-MM-yyyy' }}
         </td>
 
         <!-- Valor venta -->
-        <td>
+        <td role="cell" data-etiqueta="Venta">
           ${{ fila.valorVenta | number }}
         </td>
 
         <!-- Saldo venta -->
-        <td>
+        <td role="cell" data-etiqueta="Saldo">
           <b>${{ fila.saldoVenta | number }}</b>
         </td>
 
         <!-- Valor compra -->
-        <td>
+        <td role="cell" data-etiqueta="Compra">
           @if (fila.valorCompra !== null) {
             ${{ fila.valorCompra | number }}
           } @else {
@@ -1537,7 +1537,7 @@
         </td>
 
         <!-- Pagos -->
-        <td>
+        <td role="cell" data-etiqueta="Pagos">
           @for (pago of fila.pedido.pagos; track pago.alegraId) {
 
             <div class="mb-1 d-flex align-items-center"
@@ -1643,7 +1643,7 @@
         </td>
 
         <!-- Consolidado -->
-        <td>
+        <td role="cell" data-etiqueta="Consolidado">
           @if (fila.estadoRelacionCompra === 'NO_CARGADA') {
             <small>No disponible</small>
           } @else {
@@ -1652,7 +1652,7 @@
         </td>
 
         <!-- Estado -->
-        <td>
+        <td role="cell" data-etiqueta="Estado">
 
           @if (fila.estadoSeguimiento === 'CANCELADO') {
 
@@ -1718,7 +1718,7 @@
         </td>
 
         <!-- Acciones -->
-        <td>
+        <td role="cell" data-etiqueta="Acciones">
 
           @if (fila.estadoSeguimiento === 'CANCELADO') {
 
@@ -1956,8 +1956,8 @@
 </tr>
 
     } @empty {
-      <tr>
-        <td colspan="11" class="text-center p-4">
+      <tr role="row">
+        <td role="cell" colspan="11" class="text-center p-4">
 
 @if (filasMonitor.length === 0) {
   No hay pedidos disponibles

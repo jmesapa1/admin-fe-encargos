@@ -26,6 +26,7 @@ interface CajaRegistrada {
 
 interface DatosResumenGerencial {
   comprasMes: number;
+  comprasSemanales?: { cantidad: number; total: number }[];
   totalObligaciones: number;
   obligacionesSinTotal: number;
   envios: number | null;
@@ -63,7 +64,7 @@ interface ResumenMensual {
 }
 
 interface Tabla { titulo: string; columnas: string[]; filas: (string | number)[][] }
-interface Indicador { titulo: string; valor: string | number; detalle?: string }
+interface Indicador { titulo: string; valor: string | number; detalle?: string; info?: string }
 
 @Component({
   standalone: true,
@@ -72,6 +73,8 @@ interface Indicador { titulo: string; valor: string | number; detalle?: string }
   styleUrls: ['./dashboard-gerencial.component.scss']
 })
 export class DashboardGerencialComponent {
+  readonly dashboardSimulado = ('dashboardSimulado' in environment && environment.dashboardSimulado === true)
+    || (environment.useEmulators && !environment.production);
   readonly vistas = ['Cierre mensual', 'Flujo de caja', 'Cartera y proveedores', 'Pedidos en tránsito', 'Rentabilidad'];
   readonly meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   readonly lineas = lineas;
@@ -143,6 +146,44 @@ export class DashboardGerencialComponent {
   readonly cargandoMensual = signal(false);
   readonly errorMensual = signal('');
 
+  readonly graficaVentas: ApexChart = {
+    type: 'area', height: 230, toolbar: { show: false }, zoom: { enabled: false }
+  };
+  readonly graficaPagos: ApexChart = {
+    type: 'bar', height: 230, toolbar: { show: false }
+  };
+  readonly trazoVentas: ApexStroke = { curve: 'straight', width: 3 };
+  private readonly numeroEje = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
+  readonly formatoEjeCop = (valor: number | string): string => {
+    const importe = Number(valor);
+    if (!Number.isFinite(importe)) return String(valor);
+    const magnitud = Math.abs(importe);
+    const prefijo = importe < 0 ? '-$ ' : '$ ';
+    if (magnitud >= 1_000_000) return prefijo + this.numeroEje.format(magnitud / 1_000_000) + ' M';
+    if (magnitud >= 1_000) return prefijo + this.numeroEje.format(magnitud / 1_000) + ' mil';
+    return prefijo + this.numeroEje.format(magnitud);
+  };
+  readonly ejeVentasResumen: ApexYAxis = { labels: { formatter: this.formatoEjeCop } };
+  readonly tooltipResumen: ApexTooltip = { y: { formatter: valor => this.moneda(valor) } };
+  readonly ventasResumen = computed(() => {
+    const semanas = this.resumenMensual()?.semanas ?? [];
+    return {
+      series: [{ name: 'Ventas', data: semanas.map(s => s.ventas) }],
+      xaxis: { categories: semanas.map(s => 'Semana ' + s.semana) }
+    };
+  });
+  readonly pagosResumen = computed(() => {
+    const ingresos = this.resumenMensual()?.resumenGerencial?.ingresos;
+    const categorias = this.canalesResumen.map(canal => ({
+      titulo: canal.titulo, valor: ingresos?.[canal.clave] ?? 0
+    }));
+    if (ingresos?.['otros']) categorias.push({ titulo: 'Otros', valor: ingresos['otros'] });
+    return {
+      series: [{ name: 'Pagos recibidos', data: categorias.map(canal => canal.valor) }],
+      xaxis: { categories: categorias.map(canal => canal.titulo), labels: { formatter: this.formatoEjeCop } }
+    };
+  });
+
   readonly canalesResumen = [
     { clave: 'addi', titulo: 'Addi' },
     { clave: 'sistecredito', titulo: 'Sistecrédito' },
@@ -163,7 +204,7 @@ export class DashboardGerencialComponent {
   }
 
   importeResumen(valor: number | null): string {
-    return valor === null ? 'Sin dato' : this.moneda(valor);
+    return this.moneda(valor ?? 0);
   }
 
   async consultarMensual(): Promise<void> {
@@ -218,6 +259,7 @@ export class DashboardGerencialComponent {
   readonly municipios = computed(() => [...new Set(this.pedidos().map(p => p.municipio))].sort());
 
   cambiarVista(indice: number): void {
+    if (!this.dashboardSimulado && indice > 1) return;
     this.vista.set(indice);
     this.pedido.set(null);
   }
@@ -258,13 +300,40 @@ export class DashboardGerencialComponent {
     const disponibles = this.diasCaja();
     const minimo = disponibles.filter(d => !d.real).reduce((a, b) => b.saldo < a.saldo ? b : a);
     const sinFecha = this.flujos().filter(m => !m.real && (!m.fecha || m.fecha <= this.corte()));
-    const tarjeta = (titulo: string, valor: number, detalle?: string) => ({ titulo, valor: pesos(valor), detalle });
+    const tarjeta = (titulo: string, valor: number, detalle?: string, info?: string) => ({ titulo, valor: pesos(valor), detalle, info });
     switch (this.vista()) {
       case 0: return [tarjeta('Ventas netas', venta, p.length + ' pedidos'), tarjeta('Recaudo efectivo', sumar(p, o => o.abono)), tarjeta('Utilidad bruta costeada', v - costo, this.margen(v - costo, v)), tarjeta('Gastos del mes', this.gastos() + this.personales())];
-      case 1: return [tarjeta('Saldo inicial', this.saldoInicial, 'Caja y bancos ficticios'), tarjeta('Disponible al corte', disponibles[this.corte().getUTCDate() - 1].saldo), tarjeta('Mínimo proyectado', minimo.saldo, this.mostrarFecha(minimo.fecha)), tarjeta('Cobros por reprogramar', sumar(sinFecha.filter(m => m.importe > 0), m => m.importe), 'Sin fecha o con fecha vencida')];
-      case 2: return [...canales.map(c => tarjeta(c === canales[0] ? 'Cartera directa' : 'Por liquidar · ' + c, sumar(p.filter(o => o.canal === c), saldo))), tarjeta('Cuentas por pagar', sumar(p, saldoProveedor))];
+      case 1: return [
+        tarjeta('Saldo inicial', this.saldoInicial, 'Caja y bancos ficticios',
+          'Monto fijo de $4.200.000 con el que inicia la simulación. Es un supuesto del piloto.'),
+        tarjeta('Disponible al corte', disponibles[this.corte().getUTCDate() - 1].saldo, undefined,
+          'Saldo inicial más los abonos menos las compras pagadas y los gastos simulados hasta el último día del mes. Excluye los cobros y pagos que siguen pendientes al corte.'),
+        tarjeta('Mínimo proyectado', minimo.saldo, this.mostrarFecha(minimo.fecha),
+          'Menor saldo diario durante los 90 días posteriores al corte. Parte del disponible al corte y suma los cobros previstos y resta los pagos previstos. La fecha indica cuándo se alcanza ese mínimo.'),
+        tarjeta('Cobros por reprogramar', sumar(sinFecha.filter(m => m.importe > 0), m => m.importe), 'Sin fecha o con fecha vencida',
+          'Suma de los ingresos pendientes del piloto que no tienen fecha o cuya fecha estimada es igual o anterior al corte. Se excluyen de la proyección hasta asignarles una fecha futura.')
+      ];
+      case 2: return [...canales.map(c => tarjeta(c === canales[0] ? 'Cartera directa' : 'Por liquidar · ' + c,
+        sumar(p.filter(o => o.canal === c), saldo),
+        c === 'Addi' ? 'Desembolso estimado en 1 mes' : c === 'Sistecrédito' ? 'Liquidación mensual el día 15' : undefined,
+        c === canales[0]
+          ? 'Suma del valor de los pedidos de contado directo menos los abonos recibidos, para los pedidos filtrados del piloto.'
+          : c === 'Sistecrédito'
+            ? 'Suma de los saldos pendientes de Sistecrédito. Los pagos de un mismo mes se proyectan juntos el día 15 del tercer mes siguiente. Ejemplo: enero se liquida el 15 de abril.'
+            : 'Suma de los saldos pendientes de Addi. Cada desembolso se estima un mes calendario después de la fecha del pedido.')),
+        tarjeta('Cuentas por pagar', sumar(p, saldoProveedor), undefined,
+          'Suma del costo de compra menos lo ya pagado a cada proveedor, para los pedidos filtrados del piloto.')];
       case 3: return [{ titulo: 'Pendientes de llegar', valor: transito.length }, tarjeta('Costo confirmado en tránsito', sumar(transito, o => o.costo ?? 0)), tarjeta('Pagado a proveedores', sumar(transito, o => o.pagadoProveedor)), tarjeta('Saldo directo por cobrar', sumar(transito.filter(o => o.canal === canales[0]), saldo))];
-      case 4: return [tarjeta('Ventas costeadas', v), tarjeta('Costo de ventas confirmado', costo), tarjeta('Utilidad bruta', v - costo, this.margen(v - costo, v)), tarjeta('Ventas pendientes de costear', venta - v)];
+      case 4: return [
+        tarjeta('Ventas costeadas', v, undefined,
+          'Suma del valor de venta de los pedidos que tienen un costo registrado en el piloto, según los filtros seleccionados.'),
+        tarjeta('Costo de ventas confirmado', costo, undefined,
+          'Suma del costo de compra registrado para los mismos pedidos incluidos en Ventas costeadas.'),
+        tarjeta('Utilidad bruta', v - costo, this.margen(v - costo, v),
+          'Ventas costeadas menos el costo de esas ventas. El margen es la utilidad bruta dividida entre las ventas costeadas, expresada como porcentaje.'),
+        tarjeta('Ventas pendientes de costear', venta - v, undefined,
+          'Valor de venta de los pedidos que todavía no tienen costo registrado. Se calcula restando las ventas costeadas del total de ventas filtradas.')
+      ];
       default: return [{titulo:'Clientes del período', valor:new Set(p.map(o=>o.cliente)).size}, {titulo:'Primeras compras', valor:p.filter(o=>o.nuevo).length}, {titulo:'Municipios',valor:this.municipios().length}, tarjeta('Ventas del período',venta)];
     }
   });
@@ -336,7 +405,7 @@ export class DashboardGerencialComponent {
     const ultimoReal = dias.findIndex(dia => !dia.real) - 1;
     const chart: ApexChart = { type: caja ? 'line' : 'bar', height: 300, toolbar: { show: false } };
     const xaxis: ApexXAxis = caja ? { type: 'datetime', labels: { datetimeUTC: true } } : { categories: canales };
-    const yaxis: ApexYAxis = { labels: { formatter: valor => pesos(valor) } };
+    const yaxis: ApexYAxis = { labels: { formatter: this.formatoEjeCop } };
     const stroke: ApexStroke = { curve: 'straight', width: caja ? 3 : 0 };
     const tooltip: ApexTooltip = { y: { formatter: pesos } };
     const series: ApexAxisChartSeries = caja ? [

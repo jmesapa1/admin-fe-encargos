@@ -257,3 +257,155 @@ span .badge.estado{
         0 18px 40px rgba(212, 175, 55, 0.50),
         0 8px 18px rgba(184, 134, 11, 0.38);
 }
+
+.swal2-popup.bienvenida-marco {
+  width: min(34rem, calc(100vw - 2rem));
+  border: 1px solid #dcc18d;
+  border-radius: 1.5rem;
+  background: #fff;
+  color: #352719;
+  box-shadow: 0 16px 48px rgba(186, 137, 48, .34);
+
+  .swal2-image { margin-bottom: .5rem; }
+  .swal2-title { color: #352719; }
+  .swal2-html-container { line-height: 1.55; }
+  .bienvenida-cargo { color: #735322; font-weight: 700; margin-bottom: 1rem; }
+  .swal2-confirm { border-radius: 999px; }
+}
+
+.drp-user img[src$="marco-mesa.webp"],
+.swal2-popup.bienvenida-marco .swal2-image {
+  object-fit: cover;
+  object-position: center 45%;
+  border-radius: 50%;
+}
+.drp-user img[src$="marco-mesa.webp"] {
+  width: 40px;
+  height: 40px;
+}
+.swal2-popup.bienvenida-marco .swal2-image {
+  border: 3px solid #dcc18d;
+  box-shadow: 0 5px 18px rgba(186, 137, 48, .28);
+}
+
+
+@media (max-width: 991.98px) {
+  .pedidos-monitor-tabla,
+  .pedidos-monitor-tabla tbody,
+  .pedidos-monitor-tabla thead {
+    display: block;
+    width: 100%;
+  }
+
+  .pedidos-monitor-tabla thead {
+    overflow-x: auto;
+    margin-bottom: .75rem;
+  }
+
+  .pedidos-monitor-tabla thead tr {
+    display: flex;
+    width: max-content;
+  }
+
+  .pedidos-monitor-tabla thead th {
+    flex: none;
+    padding: .5rem;
+  }
+
+  .pedidos-monitor-tabla .pedido-monitor-fila {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem .75rem;
+    margin: 0 0 .75rem;
+    padding: .85rem;
+    border: 1px solid #e5dcc9;
+    border-radius: .85rem;
+    background: #fff;
+    box-shadow: 0 3px 12px #4a301d14;
+
+    > td {
+      display: block;
+      min-width: 0;
+      padding: .25rem 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      font-size: .875rem !important;
+      overflow-wrap: anywhere;
+
+      &::before {
+        display: block;
+        margin-bottom: .2rem;
+        color: #6b5540;
+        font-size: .72rem;
+        font-weight: 700;
+        content: attr(data-etiqueta);
+      }
+    }
+
+    > td[data-etiqueta='Cliente'],
+    > td[data-etiqueta='Producto'],
+    > td[data-etiqueta='Estado'],
+    > td[data-etiqueta='Pagos'],
+    > td[data-etiqueta='Acciones'] {
+      grid-column: 1 / -1;
+    }
+
+    > td[data-etiqueta='Acciones'] {
+      border-top: 1px solid #eee6d7;
+      padding-top: .6rem;
+
+      button {
+        max-width: 100%;
+        white-space: normal;
+      }
+    }
+
+    &.pedido-cancelado { border-color: #d08d8d; }
+    &.pedido-sin-asociar { border-color: #c7a362; }
+  }
+}
+
+@media (max-width: 767.98px) {
+  .saldo-cuenta-importe {
+    display: block;
+    font-size: clamp(.9rem, 3.7vw, 1.2rem);
+    overflow-wrap: anywhere;
+  }
+}
+
+.saldos-alegra-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.saldos-alegra-celda {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 991.98px) {
+  .saldos-alegra-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem;
+  }
+  .saldos-alegra-celda article { padding: .65rem !important; }
+  .saldos-alegra-celda strong {
+    display: block;
+    font-size: clamp(.875rem, 3.5vw, 1.2rem);
+  }
+}
+
+@media (max-width: 991.98px) {
+  .pedidos-monitor-indicadores > div {
+    flex: 0 0 auto;
+    width: 50%;
+    min-width: 0;
+  }
+  .pedidos-monitor-indicadores .order-card .card-body {
+    padding: .75rem .5rem;
+    overflow-wrap: anywhere;
+  }
+  .pedidos-monitor-indicadores .order-card h4 {
+    font-size: clamp(.95rem, 4vw, 1.4rem);
+  }
+}

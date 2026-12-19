@@ -48,3 +48,23 @@
     color: inherit;
   }
 }
+
+.pro-head.perfil-salomon {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(120deg, #4a301d, #6c4a26) !important;
+  color: #fff8ec;
+  border-bottom: 1px solid #c8a46a;
+
+  img { flex-shrink: 0; }
+  .perfil-identidad { min-width: 0; overflow-wrap: anywhere; }
+  .perfil-identidad span { display: block; color: #fff8ec; font-weight: 600; }
+  .perfil-identidad small {
+    display: block;
+    margin-top: 3px;
+    color: #f4d49c;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+  }
+}

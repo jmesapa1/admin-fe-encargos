@@ -62,7 +62,15 @@ export const saldoProveedor = (p: PedidoPiloto) => (p.costo ?? 0) - p.pagadoProv
 
 export function ventanaCobro(p: PedidoPiloto): [Date, Date] | null {
   if (p.canal !== 'Contado directo') {
-    const estimada = sumarDias(p.fecha, p.canal === 'Addi' ? 30 : 60);
+    const anio = p.fecha.getUTCFullYear();
+    const mes = p.fecha.getUTCMonth();
+    if (p.canal === 'Sistecrédito') {
+      const liquidacion = fecha(anio, mes + 3, 15);
+      return [liquidacion, liquidacion];
+    }
+    const destino = mes + 1;
+    const ultimoDia = fecha(anio, destino + 1, 0).getUTCDate();
+    const estimada = fecha(anio, destino, Math.min(p.fecha.getUTCDate(), ultimoDia));
     return [estimada, estimada];
   }
   if (p.recepcion) {

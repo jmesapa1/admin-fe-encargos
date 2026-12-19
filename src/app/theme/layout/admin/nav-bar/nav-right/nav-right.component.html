@@ -87,16 +87,21 @@
   <li>
     <div class="dropdown drp-user" ngbDropdown placement="auto">
       <a href="javascript:" ngbDropdownToggle>
-        <img src="assets/images/user/avatar-1.jpg" class="img-radius wid-40" alt="User-Profile-Image" />
+        <img [src]="correoUsuario.toLowerCase() === 'marcoamesa@hotmail.com' ? 'assets/images/user/marco-mesa.webp' : 'assets/images/user/avatar-1.jpg'" class="img-radius wid-40" alt="User-Profile-Image" />
       </a>
       <div class="dropdown-menu dropdown-menu-end profile-notification" ngbDropdownMenu>
-        <div class="pro-head">
+        <div class="pro-head perfil-salomon">
           <img
-            src="assets/images/user/avatar-1.jpg"
+            [src]="correoUsuario.toLowerCase() === 'marcoamesa@hotmail.com' ? 'assets/images/user/marco-mesa.webp' : 'assets/images/user/avatar-1.jpg'"
             class="img-radius"
             alt="Usuario"
           />
-          <span>{{ nombreUsuario }}</span>
+          <div class="perfil-identidad">
+            <span>{{ nombreUsuario }}</span>
+            @if (correoUsuario.toLowerCase() === 'marcoamesa@hotmail.com') {
+              <small>GERENTE GENERAL</small>
+            }
+          </div>
         </div>
 
         <ul class="pro-body">

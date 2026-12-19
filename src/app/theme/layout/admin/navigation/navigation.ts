@@ -27,6 +27,13 @@ export const NavigationItems: NavigationItem[] = [
     icon: 'icon-group',
     children: [
       {
+        id: 'dashboard',
+        title: 'Dashboard',
+        type: 'item',
+        url: '/home',
+        icon: 'feather icon-pie-chart'
+      },
+      {
         id: 'pedidos',
         title: 'Pedidos y compras',
         type: 'item',
@@ -75,20 +82,6 @@ export const NavigationItems: NavigationItem[] = [
         url: '/novedades',
         icon: 'feather icon-alert-triangle'
       },
-      {
-        id: 'dashboard',
-        title: 'Dashboard',
-        type: 'item',
-        url: '/home',
-        icon: 'feather icon-pie-chart'
-      },
-      {
-        id: 'gastos',
-        title: 'Control de gastos',
-        type: 'item',
-        url: '/control-gastos',
-        icon: 'feather icon-pie-chart'
-      }
     ]
   }
 ];

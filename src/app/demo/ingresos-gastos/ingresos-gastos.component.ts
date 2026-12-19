@@ -40,7 +40,16 @@ interface Movimiento {
 @Component({
   standalone: true,
   imports: [CommonModule],
-  templateUrl: './ingresos-gastos.component.html'
+  templateUrl: './ingresos-gastos.component.html',
+  styles: [`
+    @media (max-width: 767.98px) {
+      .saldo-cuenta-importe {
+        display: block;
+        font-size: clamp(.9rem, 3.7vw, 1.2rem);
+        overflow-wrap: anywhere;
+      }
+    }
+  `]
 })
 export class IngresosGastosComponent {
   private readonly http = inject(HttpClient);

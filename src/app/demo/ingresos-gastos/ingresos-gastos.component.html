@@ -28,13 +28,13 @@
         <p class="alert alert-warning" role="alert">{{ errorSaldos() }}</p>
       }
 
-      <div class="row g-3">
+      <div class="saldos-alegra-grid">
         @for (cuenta of saldos(); track cuenta.id) {
-          <div class="col-12 col-md-4">
-            <article class="border rounded p-3 h-100">
+          <div class="saldos-alegra-celda">
+            <article class="border rounded p-2 p-sm-3 h-100">
               <h3 class="h6 mb-2">{{ cuenta.nombre }}</h3>
               @if (cuenta.saldo !== null) {
-                <strong class="h4 mb-0" [class.text-danger]="cuenta.saldo < 0">
+                <strong class="h4 mb-0 saldo-cuenta-importe" [class.text-danger]="cuenta.saldo < 0">
                   {{ cuenta.saldo | currency:cuenta.moneda:'symbol':'1.0-2' }}
                 </strong>
               } @else {
