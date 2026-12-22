@@ -78,7 +78,7 @@ export class GenerarCompraApiComponent implements OnInit {
       null,
       [
         Validators.required,
-        Validators.min(1)
+        Validators.min(0)
       ]
     ),
 
@@ -163,8 +163,9 @@ export class GenerarCompraApiComponent implements OnInit {
       !this.generando &&
       !this.requiereRevision &&
       this.formulario.valid &&
+      typeof valores.valorCompra === 'number' &&
       Number.isSafeInteger(valores.valorCompra) &&
-      (valores.valorCompra ?? 0) > 0 &&
+      valores.valorCompra >= 0 &&
       Number.isSafeInteger(this.cantidad) &&
       this.cantidad > 0 &&
       Number.isSafeInteger(this.totalCompra) &&
