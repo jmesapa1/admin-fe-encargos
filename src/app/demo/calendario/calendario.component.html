@@ -1,0 +1,45 @@
+<section class="calendario" aria-labelledby="titulo-calendario">
+  <header>
+    <h1 id="titulo-calendario">Calendario de pedidos</h1>
+    @if (datos(); as informacion) {
+      <p>Estimación a {{ informacion.diasEstimados }} días calendario. Plazo máximo de {{ informacion.diasHabilesMaximos }} días hábiles desde el pedido.</p>
+    }
+  </header>
+
+  <div class="calendario-filtros">
+    <label>Tipo de evento
+      <select #tipo (change)="cambiarTipo(tipo.value)" [value]="filtroTipo()">
+        <option value="todos">Todos los eventos</option>
+        <option value="pedido">Pedidos realizados</option>
+        <option value="estimada">Entregas estimadas</option>
+        <option value="limite">Fechas límite</option>
+      </select>
+    </label>
+    <label>Estado del pedido
+      <select #estado (change)="filtroEstado.set(estado.value)" [value]="filtroEstado()">
+        <option value="todos">Todos los estados</option>
+        <option value="pendientes">Solo pendientes</option>
+        @for (opcion of estados; track opcion[0]) {
+          <option [value]="opcion[0]">{{ opcion[1].nombre }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" (click)="recargar()" [disabled]="cargando()">Actualizar</button>
+  </div>
+
+  <ul class="calendario-leyenda" aria-label="Colores por evento">
+    <li><span [style.background-color]="tipos.pedido.color"></span>{{ tipos.pedido.nombre }}</li>
+    <li><span [style.background-color]="tipos.estimada.color"></span>{{ tipos.estimada.nombre }}</li>
+    <li><span [style.background-color]="tipos.limite.color"></span>{{ tipos.limite.nombre }}</li>
+  </ul>
+
+  @if (cargando()) {
+    <p role="status">Cargando pedidos…</p>
+  } @else if (error()) {
+    <p role="alert">No se pudo consultar el calendario. Pulsa Actualizar para reintentar.</p>
+  } @else if (datos() && !eventos().length) {
+    <p role="status">No hay eventos para este periodo con los filtros seleccionados.</p>
+  }
+
+  <full-calendar [options]="opciones" [events]="eventos()"></full-calendar>
+</section>

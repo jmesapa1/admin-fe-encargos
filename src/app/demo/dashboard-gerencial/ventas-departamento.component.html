@@ -1,0 +1,56 @@
+<section class="territorio" aria-labelledby="ventas-territorio">
+  <header class="territorio-cabecera">
+    <div>
+      <h2 id="ventas-territorio">Ventas por departamento</h2>
+      <p>Facturas vigentes del mes agrupadas por el departamento de entrega registrado en el perfil del cliente.</p>
+    </div>
+    <button type="button" (click)="actualizar.next()" [disabled]="!consulta().datos && !consulta().error">Actualizar</button>
+  </header>
+
+  @if (consulta().datos; as datos) {
+    @if (datos.sinDepartamento.pedidos) {
+      <p class="ventas-sin-ubicacion">
+        <strong>Sin departamento registrado</strong>
+        {{ datos.sinDepartamento.pedidos }} pedidos · {{ moneda(datos.sinDepartamento.ventas) }}
+      </p>
+    }
+
+    <div class="territorio-contenido">
+      <figure>
+        <div #mapa></div>
+        @if (errorMapa()) {
+          <p role="status">No se pudo cargar el mapa. Los valores están disponibles en la tabla.</p>
+        } @else {
+          <figcaption>
+            <div class="escala-colores" aria-label="Escala de ventas">
+              <span class="sin-ventas">Sin ventas</span>
+              <span>Menos ventas</span><i aria-hidden="true"></i><span>Más ventas</span>
+            </div>
+            Límites de IGAC (2024), vía
+            <a href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a>,
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+            Límites simplificados.
+          </figcaption>
+        }
+      </figure>
+
+      <div class="territorio-tabla">
+        <table>
+          <caption>Departamentos con ventas · {{ mes() }}</caption>
+          <thead><tr><th scope="col">Departamento</th><th scope="col">Pedidos</th><th scope="col">Ventas (COP)</th></tr></thead>
+          <tbody>
+            @for (fila of consulta().ranking; track fila.codigo) {
+              <tr><th scope="row">{{ fila.nombre }}</th><td>{{ fila.pedidos }}</td><td>{{ moneda(fila.ventas) }}</td></tr>
+            } @empty {
+              <tr><td colspan="3">No hay ventas con departamento registrado para este mes.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else if (consulta().error) {
+    <p role="alert">No se pudieron consultar las ventas por departamento. Pulsa Actualizar para reintentar.</p>
+  } @else {
+    <p role="status">Consultando ventas por departamento…</p>
+  }
+</section>

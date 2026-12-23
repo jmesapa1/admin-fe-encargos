@@ -1,0 +1,59 @@
+.calendario {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid #e8e0d2;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 .5rem 1.5rem rgb(74 54 28 / 8%);
+}
+
+h1 { font-size: clamp(1.3rem, 4vw, 1.8rem); }
+header p { color: #5e564a; }
+.calendario-filtros, .calendario-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .7rem 1rem;
+  align-items: end;
+  margin: 1rem 0;
+}
+
+label {
+  display: grid;
+  gap: .2rem;
+}
+
+select, button {
+  min-height: 2.75rem;
+  border: 1px solid #c6b89d;
+  border-radius: .45rem;
+  background: #fff;
+  color: #463820;
+  padding: .4rem .65rem;
+}
+
+button:disabled { opacity: .65; }
+.calendario-leyenda {
+  list-style: none;
+  padding: 0;
+
+  li { display: flex; align-items: center; gap: .4rem; }
+  span { width: .7rem; height: .7rem; border-radius: 50%; }
+}
+
+full-calendar {
+  display: block;
+  --fc-button-bg-color: #695527;
+  --fc-button-border-color: #695527;
+  --fc-button-hover-bg-color: #55431d;
+  --fc-button-hover-border-color: #55431d;
+  --fc-button-active-bg-color: #55431d;
+  --fc-button-active-border-color: #55431d;
+  --fc-today-bg-color: #fff4db;
+  --fc-border-color: #e8e0d2;
+}
+
+@media (max-width: 600px) {
+  full-calendar {
+    overflow-x: auto;
+    font-size: .76rem;
+  }
+}

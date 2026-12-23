@@ -41,6 +41,13 @@ export const NavigationItems: NavigationItem[] = [
         icon: 'feather icon-clipboard'
       },
       {
+        id: 'calendario',
+        title: 'Calendario',
+        type: 'item',
+        url: '/calendario',
+        icon: 'feather icon-calendar'
+      },
+      {
         id: 'compras',
         title: 'Compras',
         type: 'item',

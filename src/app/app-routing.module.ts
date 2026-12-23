@@ -47,6 +47,12 @@ const routes: Routes = [
           import('./demo/pedidos/pedidos.component')
       },
       {
+        path: 'calendario',
+        loadComponent: () =>
+          import('./demo/calendario/calendario.component').then(m => m.CalendarioComponent),
+        data: { titulo: 'Calendario' }
+      },
+      {
         path: 'consolidados',
         loadComponent: () =>
           import('./demo/consolidados/consolidados.component')

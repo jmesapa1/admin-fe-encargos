@@ -1,3 +1,4 @@
+import { VentasDepartamentoComponent } from './ventas-departamento.component';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import type { ApexAxisChartSeries, ApexChart, ApexStroke, ApexTooltip, ApexXAxis, ApexYAxis } from 'ng-apexcharts';
 import { CommonModule } from '@angular/common';
@@ -68,7 +69,7 @@ interface Indicador { titulo: string; valor: string | number; detalle?: string; 
 
 @Component({
   standalone: true,
-  imports: [CommonModule, NgApexchartsModule],
+  imports: [VentasDepartamentoComponent, CommonModule, NgApexchartsModule],
   templateUrl: './dashboard-gerencial.component.html',
   styleUrls: ['./dashboard-gerencial.component.scss']
 })
@@ -167,9 +168,19 @@ export class DashboardGerencialComponent {
   readonly tooltipResumen: ApexTooltip = { y: { formatter: valor => this.moneda(valor) } };
   readonly ventasResumen = computed(() => {
     const semanas = this.resumenMensual()?.semanas ?? [];
+    const [anio, mes] = this.mesCaja().split('-').map(Number);
+    const ultimoDia = fecha(anio, mes, 0).getUTCDate();
+    const mesCorto = this.meses[mes - 1].slice(0, 3).toLowerCase();
+    const categories = semanas.map(({ semana }) => {
+      const inicio = (semana - 1) * 7 + 1;
+      const fin = Math.min(semana * 7, ultimoDia);
+      const dias = inicio === fin ? String(inicio) : inicio + '–' + fin;
+      return 'S' + semana + ' · ' + dias + ' ' + mesCorto;
+    });
+
     return {
       series: [{ name: 'Ventas', data: semanas.map(s => s.ventas) }],
-      xaxis: { categories: semanas.map(s => 'Semana ' + s.semana) }
+      xaxis: { categories }
     };
   });
   readonly pagosResumen = computed(() => {

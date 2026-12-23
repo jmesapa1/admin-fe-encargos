@@ -27,7 +27,12 @@
         <button type="button" [attr.aria-pressed]="vista() === i" (click)="cambiarVista(i)">{{ nombre }}</button>
       }
     }
+    <button type="button" [attr.aria-pressed]="vista() === -2" (click)="cambiarVista(-2)">Ventas por departamento</button>
   </nav>
+
+  @if (vista() === -2) {
+    <app-ventas-departamento [mes]="mesCaja()"></app-ventas-departamento>
+  }
 
   @if (vista() === -1) {
     <section class="panel panel-resumen" aria-labelledby="titulo-resumen">
