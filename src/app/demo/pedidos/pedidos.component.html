@@ -1325,6 +1325,11 @@
         [class.pedido-sin-asociar]="
           fila.estadoSeguimiento !== 'CANCELADO' &&
           fila.estadoRelacionCompra === 'SIN_ASOCIAR'
+        "
+        [class.pedido-falta-comprar]="
+          fila.estadoSeguimiento !== 'CANCELADO' &&
+          fila.estadoRelacionCompra === 'ASOCIADA' &&
+          fila.estadoAdquisicion === 'PENDIENTE_COMPRA'
         ">
 
         <!-- ID -->
@@ -1403,16 +1408,16 @@
           </div>
 
           @if (fila.pedido.factura.clienteId) {
-            @if (fila.pedido.contactoCliente; as contacto) {
-              @if (!contacto.identificacion || !contacto.celular || !contacto.correo) {
-                <span class="badge text-bg-warning d-inline-block mt-1">FALTA INFORMACIÓN CLIENTE</span>
-              }
+            @let contacto = fila.pedido.contactoCliente;
+            @let faltanDatos = !contacto?.identificacion || !contacto?.celular || !contacto?.correo;
+            @if (contacto && faltanDatos) {
+              <span class="badge text-bg-danger d-inline-block mt-1">FALTA INFORMACIÓN CLIENTE</span>
             }
             <button type="button" class="cliente-contacto-accion"
+              [class.cliente-contacto-accion-pendiente]="faltanDatos"
               (click)="$event.stopPropagation(); abrirContactoPedido(fila.pedido, editarContacto)">
               <i class="feather icon-edit-2" aria-hidden="true"></i>
-              {{ fila.pedido.contactoCliente?.identificacion && fila.pedido.contactoCliente?.celular && fila.pedido.contactoCliente?.correo
-                ? 'Editar datos' : 'Completar datos' }}
+              {{ faltanDatos ? 'Completar datos' : 'Editar datos' }}
             </button>
             <ng-template #editarContacto let-modal>
               <div class="modal-header">
@@ -1849,6 +1854,17 @@
 
           }
 
+
+          @if (puedeReabrirCompraMonitor(fila)) {
+            <button
+              type="button"
+              class="btn btn-outline-warning btn-sm mb-1"
+              [disabled]="comprasReabriendo.has(fila.compra?.alegraId ?? '')"
+              (click)="reabrirCompraMonitor(fila)">
+              <i class="feather icon-refresh-cw me-1" aria-hidden="true"></i>
+              Reabrir compra
+            </button>
+          }
 
           @if (puedeRealizarCompraMonitor(fila)) {
             <button

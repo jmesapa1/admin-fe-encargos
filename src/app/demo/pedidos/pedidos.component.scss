@@ -175,23 +175,26 @@ select{
 }
 
 
-/* Identificacion visual de pedidos sin asociar */
+@media (min-width: 992px) {
+  .pedido-sin-asociar > td:first-child,
+  .pedido-falta-comprar > td:first-child {
+    position: relative;
 
-.pedido-sin-asociar > td:first-child {
-  position: relative;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 5px;
-    bottom: 5px;
-    left: 0;
-    width: 4px;
-    border-radius: 3px;
-    background-color: #f59e0b;
-    pointer-events: none;
+    &::before {
+      content: '';
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: 0;
+      width: 4px;
+      border-radius: 3px;
+      background-color: var(--pedido-marca-lateral, #f59e0b);
+      pointer-events: none;
+    }
   }
 }
+
+.pedido-falta-comprar { --pedido-marca-lateral: #dc3545; }
 
 .asociacion-monitor {
   display: block;
@@ -292,6 +295,15 @@ select{
 
   &:hover { background: #f1e5c8; }
   &:focus-visible { outline: 2px solid #8e682a; outline-offset: 2px; }
+
+  &.cliente-contacto-accion-pendiente {
+    border-color: #c93545;
+    background: #fff1f2;
+    color: #a12431;
+
+    &:hover { background: #fce0e3; }
+    &:focus-visible { outline-color: #a12431; }
+  }
 }
 
 @media (max-width: 991.98px) {
@@ -368,5 +380,6 @@ select{
 
     &.pedido-cancelado { border-color: #d08d8d; }
     &.pedido-sin-asociar { border-color: #c7a362; }
+    &.pedido-falta-comprar { border-inline-start: 4px solid var(--pedido-marca-lateral); }
   }
 }

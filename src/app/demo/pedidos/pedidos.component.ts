@@ -46,6 +46,7 @@ import type {
 
 import { RealizarCompraApiComponent } from
   '../modal/realizar-compra-api/realizar-compra-api.component';
+import { ComprasApiService } from 'src/app/services/compras/compras-api.service';
 
 import type { PagarCompraResult } from
   'src/app/core/models/compras/pagar-compra.model';
@@ -1401,6 +1402,54 @@ private readonly pedidosMonitor =
 
 
   modalRealizarCompraAbierto = false;
+
+  private readonly comprasApi = inject(ComprasApiService);
+  readonly comprasReabriendo = new Set<string>();
+
+  puedeReabrirCompraMonitor(fila: PedidoFila): boolean {
+    const compra = fila.compra;
+    return Boolean(
+      compra &&
+      fila.estadoRelacionCompra === 'ASOCIADA' &&
+      compra.estadoAdquisicion === 'PENDIENTE_COMPRA' &&
+      compra.factura.estado === 'open' &&
+      compra.factura.saldo > 0 &&
+      !fila.consolidadoId &&
+      !compra.consolidadoId &&
+      ['EN_CAMINO_USA', 'ENTREGADO_USA', 'EN_CAMINO_MED'].includes(fila.estadoSeguimiento)
+    );
+  }
+
+  async reabrirCompraMonitor(fila: PedidoFila): Promise<void> {
+    const compra = fila.compra;
+    if (!compra || !this.puedeReabrirCompraMonitor(fila) ||
+        this.comprasReabriendo.has(compra.alegraId)) return;
+
+    if (!confirm('¿Reabrir la compra? Se reiniciará el seguimiento del pedido y podrás realizar la compra.')) return;
+
+    this.comprasReabriendo.add(compra.alegraId);
+    try {
+      await respuestaSyncPedidos(
+        this.comprasApi.reabrirCompra(compra.alegraId, fila.pedido.alegraId)
+      );
+      this.notificaciones.mostrar({
+        tipo: 'exito',
+        titulo: 'Compra reabierta',
+        mensaje: 'El pedido está pendiente. Ya puedes realizar la compra.'
+      });
+      this.cargarMonitor();
+    } catch (error) {
+      this.notificaciones.mostrar({
+        tipo: 'error',
+        titulo: 'No se pudo reabrir la compra',
+        mensaje: error instanceof ErrorSyncPedidos && typeof error.error?.message === 'string'
+          ? error.error.message
+          : 'Inténtalo de nuevo.'
+      });
+    } finally {
+      this.comprasReabriendo.delete(compra.alegraId);
+    }
+  }
 
   puedeRealizarCompraMonitor(fila: PedidoFila): boolean {
 

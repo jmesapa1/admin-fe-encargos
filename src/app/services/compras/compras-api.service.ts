@@ -55,6 +55,13 @@ export class ComprasApiService {
       );
   }
 
+  reabrirCompra(id: string, pedidoId: string) {
+    return this.http.post<{ success: boolean }>(
+      `${this.url}/${encodeURIComponent(id)}/reabrir`,
+      { pedidoId }
+    );
+  }
+
   pagarCompra(
     id: string,
     solicitud: PagarCompraRequest
