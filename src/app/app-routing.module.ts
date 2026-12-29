@@ -47,6 +47,12 @@ const routes: Routes = [
           import('./demo/pedidos/pedidos.component')
       },
       {
+        path: 'historico-pedidos',
+        loadComponent: () =>
+          import('./demo/historico-pedidos/historico-pedidos.component').then(m => m.HistoricoPedidosComponent),
+        data: { titulo: 'Histórico 2026' }
+      },
+      {
         path: 'calendario',
         loadComponent: () =>
           import('./demo/calendario/calendario.component').then(m => m.CalendarioComponent),

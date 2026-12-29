@@ -41,6 +41,13 @@ export const NavigationItems: NavigationItem[] = [
         icon: 'feather icon-clipboard'
       },
       {
+        id: 'historico-pedidos',
+        title: 'Histórico 2026',
+        type: 'item',
+        url: '/historico-pedidos',
+        icon: 'feather icon-archive'
+      },
+      {
         id: 'calendario',
         title: 'Calendario',
         type: 'item',
